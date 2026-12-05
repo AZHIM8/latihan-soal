@@ -469,13 +469,7 @@
                     <div id="examDisplayNama" class="text-blue-100 text-xs">Mahasiswa UT</div>
                 </div>
 
-                <!-- Kolom 2: Kode MK / Nama MK -->
-                <div class="leading-tight max-w-[180px] sm:max-w-[260px]">
-                    <div id="examDisplayKodeMk" class="font-bold text-white text-xs md:text-sm truncate">SKOM4437</div>
-                    <div id="examDisplayNamaMk" class="text-blue-100 text-xs truncate">Isu dan Komunikasi Krisis</div>
-                </div>
-
-                <!-- Kolom 3: Tanggal / Sesi -->
+                <!-- Kolom 2: Tanggal / Sesi -->
                 <div class="leading-tight hidden sm:block">
                     <div id="examDisplayDate" class="font-bold text-white text-xs md:text-sm">5 December 2026</div>
                     <div id="examDisplaySesi" class="text-blue-100 text-xs">Sesi: 1</div>
@@ -686,7 +680,7 @@
                             <span id="resNama">Mahasiswa UT</span> (<span id="resNim">012345678</span>)
                         </div>
                         <div class="text-xs sm:text-sm text-blue-100 mt-0.5">
-                            Mata Kuliah: <strong id="resMk">SKOM4437 - Isu dan Komunikasi Krisis</strong> &bull; <span id="resSesi">Sesi: 1</span>
+                            Latihan Soal &bull; <span id="resSesi">Sesi: 1</span>
                         </div>
                     </div>
                     <div class="text-right">
@@ -2715,15 +2709,11 @@
             // Ambil identitas peserta & mata kuliah
             const nim = document.getElementById('inputNim').value.trim() || '012345678';
             const nama = document.getElementById('inputNama').value.trim() || 'Mahasiswa UT';
-            const kodeMk = document.getElementById('inputKodeMk').value.trim().toUpperCase() || 'SKOM4437';
-            const namaMk = document.getElementById('inputNamaMk').value.trim() || 'Isu dan Komunikasi Krisis';
             const sesi = document.getElementById('inputSesi').value.trim() || '1';
             const durasiMenit = Math.max(1, parseInt(document.getElementById('inputDurasi').value, 10) || 90);
 
             document.getElementById('examDisplayNim').textContent = nim;
             document.getElementById('examDisplayNama').textContent = nama;
-            document.getElementById('examDisplayKodeMk').textContent = kodeMk;
-            document.getElementById('examDisplayNamaMk').textContent = namaMk;
             document.getElementById('examDisplaySesi').textContent = `Sesi: ${sesi}`;
 
             // Format tanggal hari ini
@@ -3111,7 +3101,6 @@
             // Isi data identitas & statistik ke halaman hasil
             document.getElementById('resNama').textContent = document.getElementById('examDisplayNama').textContent;
             document.getElementById('resNim').textContent = document.getElementById('examDisplayNim').textContent;
-            document.getElementById('resMk').textContent = `${document.getElementById('examDisplayKodeMk').textContent} - ${document.getElementById('examDisplayNamaMk').textContent}`;
             document.getElementById('resSesi').textContent = document.getElementById('examDisplaySesi').textContent;
 
             document.getElementById('resFinalScore').textContent = finalScore;
