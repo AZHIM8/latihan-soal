@@ -1,0 +1,3169 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulasi Ujian Online (SUO) - Universitas Terbuka</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- PDF.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        /* Gaya Klasik SUO Universitas Terbuka */
+        body {
+            font-family: Arial, "Segoe UI", Helvetica, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f0f4f8;
+            color: #222;
+            user-select: none;
+        }
+
+        /* Top Header Biru Gradien Khas UT */
+        .ut-top-header {
+            background: linear-gradient(180deg, #2880c8 0%, #56a8e8 100%);
+            border-bottom: 1px solid #1e6cb0;
+            color: #ffffff;
+        }
+
+        /* Sub-Header Control Bar Khas SUO UT */
+        .ut-sub-header {
+            background: linear-gradient(180deg, #d4e8fb 0%, #e4f1fd 100%);
+            border-bottom: 1px solid #a6c9eb;
+        }
+
+        /* Tombol Petunjuk Menjawab Soal Ujian (Oranye Gradasi) */
+        .ut-btn-orange {
+            background: linear-gradient(180deg, #ffaa1d 0%, #f57c00 100%);
+            border: 1px solid #d96b00;
+            box-shadow: 0 2px 3px rgba(0, 0, 0, 0.2);
+            text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+        }
+        .ut-btn-orange:hover {
+            background: linear-gradient(180deg, #ffb733 0%, #ff8800 100%);
+        }
+
+        /* Kotak Pilihan Jawaban A B C D di Sub-Header */
+        .ut-ans-box {
+            background-color: #ffffff;
+            border: 1px solid #a3c2e0;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
+        }
+        .ut-ans-btn {
+            transition: all 0.12s ease-in-out;
+            color: #222;
+            font-weight: bold;
+            background-color: #ffffff;
+        }
+        .ut-ans-btn:hover:not(.active) {
+            background-color: #e6f2ff;
+        }
+        .ut-ans-btn.active {
+            background-color: #0d6efd;
+            color: #ffffff;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.25);
+        }
+
+        /* Scrollbar Rapi untuk Sidebar Nomor Soal */
+        .ut-sidebar-scroll::-webkit-scrollbar {
+            width: 7px;
+        }
+        .ut-sidebar-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-left: 1px solid #cbd5e1;
+        }
+        .ut-sidebar-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .ut-sidebar-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Efek Klik Pilihan di Area Soal */
+        .question-option-row {
+            cursor: pointer;
+            border-radius: 6px;
+            padding: 6px 10px;
+            transition: background-color 0.15s, border-color 0.15s;
+            border: 1px solid transparent;
+        }
+        .question-option-row:hover {
+            background-color: #f0f7ff;
+            border-color: #cce3fd;
+        }
+        .question-option-row.selected-option {
+            background-color: #e0effe;
+            border-color: #90c4fa;
+            font-weight: bold;
+            color: #003366;
+        }
+
+        .selectable-text {
+            user-select: text;
+        }
+
+        /* Gaya Notasi Matematika (Sigma, Subscript, Superscript, Pecahan) */
+        .math-sigma {
+            display: inline-flex;
+            align-items: center;
+            vertical-align: middle;
+            margin: 0 3px;
+            font-family: "Cambria Math", "Times New Roman", serif;
+        }
+        .math-sigma-sym {
+            font-size: 1.45em;
+            line-height: 1;
+            margin-right: 2px;
+        }
+        .math-sigma-limits {
+            display: inline-flex;
+            flex-direction: column;
+            justify-content: space-between;
+            font-size: 0.72em;
+            line-height: 1.05;
+            text-align: left;
+        }
+        .math-frac {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            margin: 0 3px;
+            font-size: 0.88em;
+            line-height: 1.1;
+        }
+        .math-frac-num {
+            border-bottom: 1.5px solid currentColor;
+            padding: 0 3px 1px;
+        }
+        .math-frac-den {
+            padding: 1px 3px 0;
+        }
+        .math-binom {
+            display: inline-flex;
+            align-items: center;
+            vertical-align: middle;
+            margin: 0 2px;
+            font-family: "Cambria Math", "Times New Roman", serif;
+        }
+        .math-binom-paren {
+            font-size: 1.75em;
+            font-weight: 300;
+            line-height: 1;
+        }
+        .math-binom-stack {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 0.78em;
+            line-height: 1.05;
+            padding: 0 2px;
+        }
+        .math-var {
+            font-family: "Cambria Math", "Times New Roman", serif;
+            font-style: italic;
+        }
+        .math-sub {
+            font-size: 0.72em;
+            font-style: normal;
+            position: relative;
+            bottom: -0.22em;
+            line-height: 0;
+            margin-left: 0.5px;
+        }
+        .math-sup {
+            font-size: 0.72em;
+            font-style: normal;
+            position: relative;
+            top: -0.38em;
+            line-height: 0;
+            margin-left: 0.5px;
+        }
+        .math-overline {
+            text-decoration: overline;
+            font-family: "Cambria Math", "Times New Roman", serif;
+            font-style: normal;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- =====================================================================
+         CUSTOM MODAL NOTIFICATION & CONFIRMATION (TANPA ALERT/CONFIRM)
+         ===================================================================== -->
+    <div id="customModalBackdrop" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-lg shadow-xl max-w-md w-full overflow-hidden border border-blue-300">
+            <div class="ut-top-header px-4 py-3 flex items-center justify-between">
+                <h3 id="customModalTitle" class="font-bold text-white text-base">Informasi SUO UT</h3>
+                <button onclick="closeCustomModal()" class="text-white hover:text-red-200 font-bold text-lg leading-none">&times;</button>
+            </div>
+            <div class="p-5">
+                <p id="customModalMessage" class="text-gray-700 text-sm leading-relaxed whitespace-pre-line"></p>
+            </div>
+            <div id="customModalActions" class="bg-gray-50 px-4 py-3 flex justify-end gap-2 border-t border-gray-200"></div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL PETUNJUK MENJAWAB SOAL UJIAN (KHAS UT)
+         ===================================================================== -->
+    <div id="petunjukModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-lg shadow-2xl max-w-xl w-full overflow-hidden border border-blue-300">
+            <div class="ut-top-header px-5 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="bg-orange-500 text-white p-1.5 rounded">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M3 6a3 3 0 013-3h10a1 1 0 01.8 1.6L14.25 8l2.55 3.4A1 1 0 0116 13H6a1 1 0 00-1 1v3a1 1 0 11-2 0V6z" clip-rule="evenodd"/></svg>
+                    </span>
+                    <h3 class="font-bold text-white text-base">PETUNJUK MENJAWAB SOAL UJIAN ONLINE (SUO)</h3>
+                </div>
+                <button onclick="togglePetunjukModal(false)" class="text-white hover:text-red-200 font-bold text-xl leading-none">&times;</button>
+            </div>
+            <div class="p-5 text-sm text-gray-700 space-y-3 leading-relaxed max-h-[70vh] overflow-y-auto">
+                <p><strong>1. Memilih Jawaban:</strong> Klik tombol huruf <strong>A, B, C,</strong> atau <strong>D</strong> pada baris <em>JAWABAN:</em> di bagian atas layar, atau klik langsung pada teks pilihan jawaban di area soal.</p>
+                <p><strong>2. Menandai Ragu-Ragu:</strong> Anda dapat menandai soal yang belum yakin menggunakan tombol <strong>Ragu-ragu</strong> di bagian bawah area soal (nomor di panel kiri akan ditandai warna kuning).</p>
+                <p><strong>3. Navigasi Nomor Soal:</strong> Klik langsung nomor soal di sidebar sebelah kiri untuk berpindah nomor, atau gunakan tombol <strong>&lt;&lt; Soal Sebelumnya</strong> dan <strong>Soal Berikutnya &gt;&gt;</strong>.</p>
+                <p><strong>4. Alat Bantu & Zoom:</strong> Klik badge hijau <strong>Kalkulator</strong> jika memerlukan alat hitung, atau gunakan tombol <strong>- / +</strong> di kanan atas toolbar soal untuk mengatur ukuran huruf.</p>
+                <p><strong>5. Mengakhiri Ujian:</strong> Klik tombol <strong>SELESAI UJIAN</strong> di pojok kanan atas apabila Anda telah selesai mengerjakan seluruh soal, atau sistem otomatis memproses nilai saat <em>Sisa Waktu</em> habis.</p>
+            </div>
+            <div class="bg-gray-100 px-5 py-3 flex justify-end border-t border-gray-200">
+                <button onclick="togglePetunjukModal(false)" class="bg-[#0d6efd] hover:bg-blue-700 text-white font-bold px-5 py-2 rounded text-sm shadow">
+                    Tutup Petunjuk
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL KALKULATOR MINI UJIAN UT
+         ===================================================================== -->
+    <div id="calculatorModal" class="fixed bottom-6 right-6 z-40 hidden bg-white rounded-lg shadow-2xl border-2 border-[#2880c8] w-64 overflow-hidden">
+        <div class="bg-[#2880c8] text-white px-3 py-2 flex items-center justify-between text-xs font-bold">
+            <span>Kalkulator Ujian UT</span>
+            <button onclick="toggleCalculator(false)" class="hover:text-red-200 text-base leading-none">&times;</button>
+        </div>
+        <div class="p-3 bg-slate-50">
+            <input type="text" id="calcDisplay" readonly value="0" class="w-full text-right font-mono text-lg bg-white border border-gray-300 rounded px-2 py-1.5 mb-2 text-gray-800 focus:outline-none">
+            <div class="grid grid-cols-4 gap-1.5 text-sm font-bold">
+                <button onclick="calcClear()" class="col-span-2 bg-red-500 hover:bg-red-600 text-white py-1.5 rounded">C</button>
+                <button onclick="calcBackspace()" class="bg-amber-500 hover:bg-amber-600 text-white py-1.5 rounded">⌫</button>
+                <button onclick="calcAppend('/')" class="bg-blue-100 hover:bg-blue-200 text-blue-900 py-1.5 rounded">÷</button>
+
+                <button onclick="calcAppend('7')" class="bg-white hover:bg-gray-100 border py-1.5 rounded">7</button>
+                <button onclick="calcAppend('8')" class="bg-white hover:bg-gray-100 border py-1.5 rounded">8</button>
+                <button onclick="calcAppend('9')" class="bg-white hover:bg-gray-100 border py-1.5 rounded">9</button>
+                <button onclick="calcAppend('*')" class="bg-blue-100 hover:bg-blue-200 text-blue-900 py-1.5 rounded">×</button>
+
+                <button onclick="calcAppend('4')" class="bg-white hover:bg-gray-100 border py-1.5 rounded">4</button>
+                <button onclick="calcAppend('5')" class="bg-white hover:bg-gray-100 border py-1.5 rounded">5</button>
+                <button onclick="calcAppend('6')" class="bg-white hover:bg-gray-100 border py-1.5 rounded">6</button>
+                <button onclick="calcAppend('-')" class="bg-blue-100 hover:bg-blue-200 text-blue-900 py-1.5 rounded">−</button>
+
+                <button onclick="calcAppend('1')" class="bg-white hover:bg-gray-100 border py-1.5 rounded">1</button>
+                <button onclick="calcAppend('2')" class="bg-white hover:bg-gray-100 border py-1.5 rounded">2</button>
+                <button onclick="calcAppend('3')" class="bg-white hover:bg-gray-100 border py-1.5 rounded">3</button>
+                <button onclick="calcAppend('+')" class="bg-blue-100 hover:bg-blue-200 text-blue-900 py-1.5 rounded">+</button>
+
+                <button onclick="calcAppend('0')" class="col-span-2 bg-white hover:bg-gray-100 border py-1.5 rounded">0</button>
+                <button onclick="calcAppend('.')" class="bg-white hover:bg-gray-100 border py-1.5 rounded">.</button>
+                <button onclick="calcEquals()" class="bg-[#2880c8] hover:bg-[#1e6cb0] text-white py-1.5 rounded">=</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         HALAMAN 1: UNGGAH FILE PDF SOAL & IDENTITAS MAHASISWA UT
+         ===================================================================== -->
+    <div id="setupScreen" class="flex-1 flex flex-col selectable-text">
+        <!-- Header Khas UT -->
+        <header class="ut-top-header px-4 md:px-8 py-3 shadow-sm">
+            <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <!-- Logo Bulat UT SVG -->
+                    <div class="w-12 h-12 rounded-full bg-white p-1 shadow border border-blue-200 flex items-center justify-center shrink-0">
+                        <svg viewBox="0 0 100 100" class="w-full h-full">
+                            <circle cx="50" cy="50" r="46" fill="#004a99" stroke="#f7b500" stroke-width="4"/>
+                            <path d="M22 65 Q50 52 78 65 L74 75 Q50 63 26 75 Z" fill="#f7b500"/>
+                            <path d="M26 53 Q50 40 74 53 L71 61 Q50 49 29 61 Z" fill="#ffffff"/>
+                            <path d="M31 41 Q50 28 69 41 L66 49 Q50 37 34 49 Z" fill="#f7b500"/>
+                            <rect x="47" y="18" width="6" height="45" fill="#ffffff" rx="2"/>
+                            <polygon points="50,12 43,22 57,22" fill="#f7b500"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg md:text-xl font-bold tracking-wide text-white leading-tight">
+                            SIMULASI UJIAN ONLINE (SUO) UNIVERSITAS TERBUKA
+                        </h1>
+                        <p class="text-xs text-blue-100">Portal Unggah Soal PDF & Deteksi Otomatis Kunci Jawaban Highlight Kuning</p>
+                    </div>
+                </div>
+                <div class="text-right text-xs text-blue-100 hidden sm:block">
+                    <div class="font-bold text-white">Mode Latihan Mandiri</div>
+                    <div>Pembaca PDF Langsung di Browser</div>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-6xl w-full mx-auto px-4 md:px-8 py-6 space-y-6 flex-1">
+            
+            <!-- Data identitas internal tetap tersedia untuk header hasil ujian, tetapi tidak ditampilkan. -->
+            <section class="hidden bg-white rounded-lg shadow-sm border border-blue-200 overflow-hidden">
+                <div class="bg-[#e6f2ff] px-5 py-3 border-b border-blue-200 flex items-center justify-between">
+                    <h2 class="font-bold text-[#003366] text-base flex items-center gap-2">
+                        <span class="bg-[#2880c8] text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs">1</span>
+                        Identitas Peserta & Mata Kuliah Ujian
+                    </h2>
+                    <span class="text-xs text-blue-800 font-medium">Otomatis terisi dari judul PDF jika terdeteksi</span>
+                </div>
+                <div class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">NIM Mahasiswa</label>
+                        <input type="text" id="inputNim" value="012345678" placeholder="Contoh: 041234567" class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:border-[#2880c8] focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Nama Mahasiswa</label>
+                        <input type="text" id="inputNama" value="Mahasiswa UT" placeholder="Masukkan nama lengkap" class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:border-[#2880c8] focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Kode Mata Kuliah</label>
+                        <input type="text" id="inputKodeMk" value="SKOM4437" placeholder="Contoh: SKOM4437" class="w-full border border-gray-300 rounded px-3 py-2 text-sm uppercase focus:border-[#2880c8] focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Nama Mata Kuliah</label>
+                        <input type="text" id="inputNamaMk" value="Isu dan Komunikasi Krisis" placeholder="Contoh: Isu dan Komunikasi Krisis" class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:border-[#2880c8] focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Sesi Ujian</label>
+                        <input type="text" id="inputSesi" value="1" placeholder="Contoh: 1" class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:border-[#2880c8] focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Durasi Ujian (Menit)</label>
+                        <input type="number" id="inputDurasi" value="90" min="5" max="300" class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:border-[#2880c8] focus:outline-none">
+                    </div>
+                </div>
+            </section>
+
+            <!-- LANGKAH 1: UNGGAH FILE PDF SOAL (DENGAN DRAG & DROP + PROGRESS BAR) -->
+            <section class="bg-white rounded-lg shadow-sm border border-blue-200 overflow-hidden">
+                <div class="bg-[#e6f2ff] px-5 py-3 border-b border-blue-200 flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="font-bold text-[#003366] text-base flex items-center gap-2">
+                        <span class="bg-[#2880c8] text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs">1</span>
+                        Unggah File PDF Soal (Dengan Stabilo/Highlight Kuning)
+                    </h2>
+                    <button onclick="loadSampleQuestions()" class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-3.5 py-1.5 rounded shadow-sm transition">
+                        + Muat Soal Demo UT (5 Soal)
+                    </button>
+                </div>
+
+                <div class="p-5 space-y-4">
+                    <div class="bg-amber-50 border border-amber-200 rounded-lg p-3.5 text-xs text-amber-950 flex items-start gap-2.5">
+                        <span class="bg-yellow-300 text-yellow-950 font-bold px-2 py-0.5 rounded border border-yellow-400 shrink-0">INFO</span>
+                        <p class="leading-relaxed">
+                            Sistem akan memindai setiap halaman PDF Anda menggunakan <strong>PDF.js</strong> dan menganalisis warna piksel stabilo/highlight <span class="bg-yellow-300 px-1 font-bold rounded">warna kuning</span> di belakang opsi jawaban <strong>A, B, C, D</strong> untuk menetapkan <strong>Kunci Jawaban secara otomatis</strong>.
+                        </p>
+                    </div>
+
+                    <!-- Drop Zone PDF -->
+                    <div id="pdfDropZone" onclick="document.getElementById('pdfUploadInput').click()" class="border-2 border-dashed border-blue-300 hover:border-[#2880c8] bg-slate-50 hover:bg-blue-50/50 rounded-xl p-8 flex flex-col items-center justify-center cursor-pointer transition text-center">
+                        <div class="w-14 h-14 rounded-full bg-red-100 text-red-600 flex items-center justify-center mb-3 shadow-xs">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                            </svg>
+                        </div>
+                        <span id="pdfUploadLabel" class="text-sm sm:text-base font-bold text-[#003366]">Seret & Lepas file PDF ke sini, atau Klik untuk Memilih File (.pdf)</span>
+                        <span class="text-xs text-gray-500 mt-1">Mendukung PDF kompilasi soal pilihan ganda berhalaman banyak dengan highlight kuning</span>
+                        <input type="file" id="pdfUploadInput" accept=".pdf,application/pdf" onchange="handlePdfUpload(event)" class="hidden">
+                    </div>
+
+                    <!-- Progress Bar Pemindaian PDF & Stabilo Kuning -->
+                    <div id="pdfProgressContainer" class="hidden bg-blue-50 border border-blue-200 rounded-lg p-4 space-y-2">
+                        <div class="flex items-center justify-between text-xs font-bold text-[#003366]">
+                            <span id="pdfProgressText">Mempersiapkan pemindaian halaman PDF...</span>
+                            <span id="pdfProgressPercent">0%</span>
+                        </div>
+                        <div class="w-full bg-blue-200 rounded-full h-2.5 overflow-hidden">
+                            <div id="pdfProgressBar" class="bg-[#2880c8] h-2.5 rounded-full transition-all duration-150" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- LANGKAH 2: PRATINJAU SOAL, FILTER PAKET & KUNCI JAWABAN TERDETEKSI -->
+            <section class="bg-white rounded-lg shadow-sm border border-blue-200 overflow-hidden">
+                <div class="bg-[#e6f2ff] px-5 py-3 border-b border-blue-200 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="font-bold text-[#003366] text-base flex items-center gap-2">
+                            <span class="bg-[#2880c8] text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs">2</span>
+                            Status Soal & Kunci Jawaban Terdeteksi (<span id="uploadedCountBadge" class="text-[#0d6efd]">0</span> Soal)
+                        </h2>
+                        <span id="highlightSummaryBadge" class="hidden bg-yellow-200 text-yellow-950 border border-yellow-400 text-xs font-bold px-2.5 py-0.5 rounded-full">
+                            0 Kunci Stabilo Kuning Terdeteksi
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button onclick="togglePreviewVisibility()" id="btnTogglePreview" class="hidden bg-blue-100 hover:bg-blue-200 text-[#003366] border border-blue-300 text-xs font-bold px-3 py-1 rounded transition">
+                            Edit / Cek Kunci Jawaban
+                        </button>
+                        <button onclick="clearAllQuestions()" id="btnClearQuestions" class="hidden text-xs text-red-600 hover:text-red-800 font-bold underline">
+                            Hapus Semua Soal
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Ringkasan Jumlah Seluruh Soal PDF yang Siap Dikerjakan (Tanpa Pembatasan) -->
+                <div id="examSummaryBar" class="hidden bg-slate-50 px-5 py-3 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3">
+                    <div class="text-xs sm:text-sm text-[#003366] font-bold">
+                        Seluruh soal dari PDF berhasil dimuat secara utuh tanpa pembatasan.
+                    </div>
+                    <div class="text-xs text-gray-700 bg-white px-3 py-1.5 rounded border border-gray-200">
+                        Total soal yang akan dikerjakan: <strong id="activeExamCountText" class="text-[#0d6efd] text-sm">0</strong> soal
+                    </div>
+                </div>
+
+                <!-- Kontainer Status & Pratinjau Opsional (Tersembunyi Default Saat Soal Dimuat) -->
+                <div id="questionPreviewContainer" class="p-5">
+                    <div class="text-center py-8 text-gray-500 text-sm">
+                        Belum ada soal yang dimuat. Silakan unggah file <strong>.pdf</strong> soal Anda pada area di atas atau klik <strong>"+ Muat Soal Demo UT"</strong>.
+                    </div>
+                </div>
+
+                <!-- Bar Tombol Mulai Ujian -->
+                <div class="bg-slate-50 px-5 py-4 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <p class="text-xs text-gray-600">
+                        * Saat tombol <strong>MULAI UJIAN SEKARANG</strong> ditekan, seluruh kunci jawaban akan disembunyikan otomatis seperti ujian SUO UT asli.
+                    </p>
+                    <button onclick="startExam()" class="w-full sm:w-auto ut-btn-orange text-white font-bold text-base px-8 py-3 rounded-lg shadow-md flex items-center justify-center gap-2 transition transform active:scale-95">
+                        <span>MULAI UJIAN SEKARANG</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                    </button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- =====================================================================
+         HALAMAN 2: ANTARMUKA PENGERJAAN UJIAN SUO UT KLASIK
+         ===================================================================== -->
+    <div id="examScreen" class="hidden h-screen flex-col overflow-hidden bg-white">
+        
+        <!-- 1. TOP HEADER BAR BIRU GRADIEN KHAS UT -->
+        <header class="ut-top-header px-3 md:px-5 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <!-- Kiri: Logo Bulat UT + Informasi Peserta & Mata Kuliah -->
+            <div class="flex flex-wrap items-center gap-3 md:gap-6 lg:gap-9">
+                <!-- Logo Bulat UT -->
+                <div class="w-11 h-11 md:w-12 md:h-12 rounded-full bg-white p-0.5 shadow border border-blue-200 flex items-center justify-center shrink-0">
+                    <svg viewBox="0 0 100 100" class="w-full h-full">
+                        <circle cx="50" cy="50" r="46" fill="#004a99" stroke="#f7b500" stroke-width="4"/>
+                        <path d="M22 65 Q50 52 78 65 L74 75 Q50 63 26 75 Z" fill="#f7b500"/>
+                        <path d="M26 53 Q50 40 74 53 L71 61 Q50 49 29 61 Z" fill="#ffffff"/>
+                        <path d="M31 41 Q50 28 69 41 L66 49 Q50 37 34 49 Z" fill="#f7b500"/>
+                        <rect x="47" y="18" width="6" height="45" fill="#ffffff" rx="2"/>
+                        <polygon points="50,12 43,22 57,22" fill="#f7b500"/>
+                    </svg>
+                </div>
+
+                <!-- Kolom 1: NIM / Nama -->
+                <div class="leading-tight">
+                    <div id="examDisplayNim" class="font-bold text-white text-xs md:text-sm">012345678</div>
+                    <div id="examDisplayNama" class="text-blue-100 text-xs">Mahasiswa UT</div>
+                </div>
+
+                <!-- Kolom 2: Kode MK / Nama MK -->
+                <div class="leading-tight max-w-[180px] sm:max-w-[260px]">
+                    <div id="examDisplayKodeMk" class="font-bold text-white text-xs md:text-sm truncate">SKOM4437</div>
+                    <div id="examDisplayNamaMk" class="text-blue-100 text-xs truncate">Isu dan Komunikasi Krisis</div>
+                </div>
+
+                <!-- Kolom 3: Tanggal / Sesi -->
+                <div class="leading-tight hidden sm:block">
+                    <div id="examDisplayDate" class="font-bold text-white text-xs md:text-sm">5 December 2026</div>
+                    <div id="examDisplaySesi" class="text-blue-100 text-xs">Sesi: 1</div>
+                </div>
+
+                <!-- Kolom 4: Jenis Ujian -->
+                <div class="leading-tight hidden lg:block">
+                    <div class="font-bold text-white text-xs md:text-sm">Objektif</div>
+                    <div class="text-blue-100 text-xs">SIMULASI UJIAN</div>
+                </div>
+            </div>
+
+            <!-- Kanan: Sisa Waktu Hitung Mundur -->
+            <div class="flex items-center gap-3 ml-auto">
+                <div class="text-right leading-tight bg-white/15 px-3 py-1 rounded border border-white/25">
+                    <div class="font-bold text-blue-100 text-[11px]">Sisa Waktu</div>
+                    <div id="examTimerDisplay" class="font-bold text-white text-lg md:text-2xl tracking-wide font-mono">1:30:00</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- 2. SUB-HEADER CONTROL BAR BIRU MUDA (#d4e8fb) -->
+        <div class="ut-sub-header flex items-stretch shrink-0">
+            <!-- Kiri Atas Sidebar (~115px) -->
+            <div class="w-[115px] shrink-0 border-r border-[#a6c9eb] px-1.5 py-1 flex flex-col justify-between text-center bg-[#cbe2fa]">
+                <div class="text-[11px] text-gray-800 leading-tight mt-0.5">
+                    Menjawab <span id="answeredCountText" class="font-bold text-[#004a99]">0</span> dari <span id="totalQuestionsTopText" class="font-bold text-[#004a99]">0</span>
+                </div>
+                <div class="flex justify-between text-[11px] font-bold text-gray-800 px-1.5 pt-1">
+                    <span>No:</span>
+                    <span>Jawaban</span>
+                </div>
+            </div>
+
+            <!-- Bagian Tengah & Kanan Sub-Header -->
+            <div class="flex-1 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                    <!-- Label JAWABAN: -->
+                    <span class="text-[#1868b7] text-base sm:text-xl font-normal tracking-wide">JAWABAN:</span>
+
+                    <!-- 4 Kotak Tombol Putih [A] [B] [C] [D] -->
+                    <div class="ut-ans-box inline-flex rounded overflow-hidden">
+                        <button id="topBtnA" onclick="selectAnswer('A')" class="ut-ans-btn w-9 h-8 sm:w-10 sm:h-9 text-sm border-r border-gray-200 flex items-center justify-center">A</button>
+                        <button id="topBtnB" onclick="selectAnswer('B')" class="ut-ans-btn w-9 h-8 sm:w-10 sm:h-9 text-sm border-r border-gray-200 flex items-center justify-center">B</button>
+                        <button id="topBtnC" onclick="selectAnswer('C')" class="ut-ans-btn w-9 h-8 sm:w-10 sm:h-9 text-sm border-r border-gray-200 flex items-center justify-center">C</button>
+                        <button id="topBtnD" onclick="selectAnswer('D')" class="ut-ans-btn w-9 h-8 sm:w-10 sm:h-9 text-sm flex items-center justify-center">D</button>
+                    </div>
+
+                    <!-- Tombol Oranye Gradasi PETUNJUK MENJAWAB SOAL UJIAN -->
+                    <button onclick="togglePetunjukModal(true)" class="ut-btn-orange text-white font-bold text-xs px-3.5 py-2 rounded flex items-center gap-2">
+                        <span>PETUNJUK MENJAWAB SOAL UJIAN</span>
+                        <svg class="w-3.5 h-3.5 text-white shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M3 6a3 3 0 013-3h10a1 1 0 01.8 1.6L14.25 8l2.55 3.4A1 1 0 0116 13H6a1 1 0 00-1 1v3a1 1 0 11-2 0V6z" clip-rule="evenodd"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Tombol SELESAI UJIAN di Sisi Kanan Bar Kontrol (HANYA MUNCUL DI NOMOR TERAKHIR) -->
+                <button id="btnFinishTop" onclick="confirmFinishExam()" style="display: none;" class="bg-red-600 hover:bg-red-700 text-white font-bold text-xs px-4 py-2 rounded shadow border border-red-800 transition ml-auto sm:ml-0">
+                    SELESAI UJIAN
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. BODY SPLIT LAYOUT: SIDEBAR NOMOR SOAL + AREA UTAMA SOAL -->
+        <div class="flex-1 flex overflow-hidden">
+            
+            <!-- SIDEBAR KIRI (Lebar ~115px) -->
+            <aside id="questionSidebarList" class="w-[115px] shrink-0 bg-white border-r border-gray-300 overflow-y-auto ut-sidebar-scroll divide-y divide-gray-100">
+                <!-- Daftar nomor vertikal diisi dinamis -->
+            </aside>
+
+            <!-- AREA UTAMA SOAL (LATAR PUTIH BERSIH) -->
+            <main class="flex-1 flex flex-col bg-white overflow-hidden">
+                
+                <!-- Toolbar Atas Area Soal -->
+                <div class="px-3 sm:px-5 py-2 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2 bg-white shrink-0">
+                    <!-- Kiri: NO. X DARI Y -->
+                    <div class="text-xs sm:text-sm font-bold text-[#0056b3]">
+                        NO. <span id="currentNoBig" class="text-base sm:text-lg">1</span> DARI <span id="totalNoBig" class="text-base sm:text-lg">45</span>
+                    </div>
+
+                    <!-- Tengah: Halaman: < 1 / 1 > -->
+                    <div class="flex items-center gap-2 text-xs text-gray-700">
+                        <span class="font-bold text-[#0056b3] hidden md:inline">Halaman:</span>
+                        <button onclick="prevQuestion()" class="px-2 py-0.5 rounded border border-gray-300 hover:bg-gray-100 text-gray-700 font-bold" title="Soal Sebelumnya">&lt;</button>
+                        <span class="px-1 font-medium text-gray-700">1 / 1</span>
+                        <button onclick="nextQuestion()" class="px-2 py-0.5 rounded border border-gray-300 hover:bg-gray-100 text-gray-700 font-bold" title="Soal Berikutnya">&gt;</button>
+                    </div>
+
+                    <!-- Kanan: Badges Status UT & Kontrol Zoom -->
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <!-- Badge Tutup Buku (Merah) -->
+                        <span class="bg-[#e53935] text-white text-[11px] font-bold px-2 py-0.5 rounded shadow-2xs">
+                            Tutup Buku
+                        </span>
+
+                        <!-- Badge Kalkulator (Hijau, Bisa Diklik) -->
+                        <button onclick="toggleCalculator()" title="Klik untuk membuka/menutup Kalkulator" class="bg-[#43a047] hover:bg-green-700 text-white text-[11px] font-bold px-2 py-0.5 rounded shadow-2xs inline-flex items-center gap-1 cursor-pointer">
+                            <span>Kalkulator</span>
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </button>
+
+                        <!-- Badge Tabel (Hijau) -->
+                        <span class="hidden sm:inline-flex bg-[#43a047] text-white text-[11px] font-bold px-2 py-0.5 rounded shadow-2xs items-center gap-1">
+                            <span>Tabel</span>
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </span>
+
+                        <!-- Badge Kamus (Merah) -->
+                        <span class="hidden sm:inline-flex bg-[#e53935] text-white text-[11px] font-bold px-2 py-0.5 rounded shadow-2xs items-center gap-1">
+                            <span>Kamus</span>
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </span>
+
+                        <!-- Kontrol Ukuran Huruf / Zoom 100% (- dan +) -->
+                        <div class="flex items-center gap-1 ml-1 pl-1.5 border-l border-gray-300 text-xs text-gray-700 shrink-0">
+                            <button onclick="changeZoom(-10)" title="Perkecil Teks (-)" class="w-5 h-5 flex items-center justify-center rounded border border-gray-300 hover:bg-blue-50 text-[#2880c8] font-bold">-</button>
+                            <span id="zoomPercentageText" class="font-bold min-w-[36px] text-center text-[11px]">100%</span>
+                            <button onclick="changeZoom(10)" title="Perbesar Teks (+)" class="w-5 h-5 flex items-center justify-center rounded border border-gray-300 hover:bg-blue-50 text-[#2880c8] font-bold">+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Konten Soal di Tengah Area Putih -->
+                <div class="flex-1 overflow-y-auto p-6 sm:p-10 md:p-12 flex flex-col items-center">
+                    <div id="questionContentBox" class="w-full max-w-3xl text-gray-900 leading-relaxed transition-all" style="font-size: 16px;">
+                        <!-- Teks Pertanyaan Bagian Atas -->
+                        <div id="questionTextTopDisplay" class="mb-3 whitespace-pre-line">
+                            Memuat soal...
+                        </div>
+
+                        <!-- Tabel HTML Asli yang Direkonstruksi dari Koordinat Sel PDF -->
+                        <div id="questionTableContainer" class="hidden my-4 overflow-x-auto"></div>
+
+                        <!-- Gambar / Diagram Pohon Keputusan dari PDF -->
+                        <div id="questionImageContainer" class="hidden my-4">
+                            <img id="questionImageDisplay" src="" alt="Diagram Soal" class="max-w-full h-auto rounded-lg border border-gray-300 shadow-xs bg-white mx-auto">
+                        </div>
+
+                        <!-- Teks Lanjutan Pertanyaan di Bawah Gambar/Tabel (Jika Ada) -->
+                        <div id="questionTextBottomDisplay" class="hidden mb-4 whitespace-pre-line"></div>
+
+                        <!-- Pilihan A, B, C, D -->
+                        <div id="questionOptionsDisplay" class="space-y-2 pl-1 sm:pl-5">
+                            <!-- Opsi diisi dinamis -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigasi Bawah Area Soal: << Soal Sebelumnya, Ragu-ragu, Soal Berikutnya >> / SELESAI UJIAN -->
+                <div class="border-t border-gray-200 bg-slate-50 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                    <button id="btnPrevBottom" onclick="prevQuestion()" class="bg-white hover:bg-gray-100 border border-gray-300 text-gray-800 font-bold text-xs sm:text-sm px-4 py-2 rounded shadow-2xs transition disabled:opacity-40">
+                        &lt;&lt; Soal Sebelumnya
+                    </button>
+
+                    <button id="btnDoubtToggle" onclick="toggleDoubtCurrent()" class="bg-amber-100 hover:bg-amber-200 border border-amber-400 text-amber-900 font-bold text-xs sm:text-sm px-4 py-2 rounded shadow-2xs flex items-center gap-1.5 transition">
+                        <span id="doubtCheckboxIcon" class="w-3.5 h-3.5 inline-block border border-amber-700 rounded-xs bg-white"></span>
+                        <span>Ragu-ragu</span>
+                    </button>
+
+                    <div class="flex items-center gap-2">
+                        <button id="btnNextBottom" onclick="nextQuestion()" class="bg-[#2880c8] hover:bg-[#1e6cb0] text-white font-bold text-xs sm:text-sm px-4 py-2 rounded shadow-2xs transition">
+                            Soal Berikutnya &gt;&gt;
+                        </button>
+                        <button id="btnFinishBottom" onclick="confirmFinishExam()" style="display: none;" class="bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm px-5 py-2 rounded shadow border border-red-800 transition">
+                            SELESAI UJIAN
+                        </button>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         HALAMAN 3: HASIL AKHIR UJIAN & EVALUASI JAWABAN
+         ===================================================================== -->
+    <div id="resultScreen" class="hidden flex-1 flex-col selectable-text bg-[#f0f4f8]">
+        <header class="ut-top-header px-4 md:px-8 py-3 shadow-sm">
+            <div class="max-w-5xl mx-auto flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-full bg-white p-1 shadow border border-blue-200 flex items-center justify-center">
+                        <svg viewBox="0 0 100 100" class="w-full h-full">
+                            <circle cx="50" cy="50" r="46" fill="#004a99" stroke="#f7b500" stroke-width="4"/>
+                            <path d="M22 65 Q50 52 78 65 L74 75 Q50 63 26 75 Z" fill="#f7b500"/>
+                            <path d="M26 53 Q50 40 74 53 L71 61 Q50 49 29 61 Z" fill="#ffffff"/>
+                            <path d="M31 41 Q50 28 69 41 L66 49 Q50 37 34 49 Z" fill="#f7b500"/>
+                            <rect x="47" y="18" width="6" height="45" fill="#ffffff" rx="2"/>
+                            <polygon points="50,12 43,22 57,22" fill="#f7b500"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-bold text-white">HASIL SIMULASI UJIAN ONLINE (SUO)</h1>
+                        <p class="text-xs text-blue-100">Universitas Terbuka &bull; Rekapitulasi Nilai & Evaluasi Kunci PDF</p>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-5xl w-full mx-auto px-4 md:px-8 py-6 space-y-6">
+            <!-- Kartu Ringkasan Nilai Akhir -->
+            <section class="bg-white rounded-lg shadow-md border border-blue-200 overflow-hidden">
+                <div class="bg-[#1e6cb0] text-white px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <div class="text-xs uppercase tracking-wider text-blue-200">Identitas Peserta Ujian</div>
+                        <div class="text-base sm:text-lg font-bold mt-0.5">
+                            <span id="resNama">Mahasiswa UT</span> (<span id="resNim">012345678</span>)
+                        </div>
+                        <div class="text-xs sm:text-sm text-blue-100 mt-0.5">
+                            Mata Kuliah: <strong id="resMk">SKOM4437 - Isu dan Komunikasi Krisis</strong> &bull; <span id="resSesi">Sesi: 1</span>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span id="resStatusBadge" class="inline-block px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-emerald-500 text-white shadow">
+                            PREDIKAT: SANGAT MEMUASKAN (A)
+                        </span>
+                    </div>
+                </div>
+
+                <div class="p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                    <!-- Nilai Akhir Besar (Skala 0-100) -->
+                    <div class="md:col-span-4 bg-blue-50 border-2 border-[#2880c8] rounded-xl p-5 text-center">
+                        <div class="text-xs font-bold uppercase tracking-wider text-[#004a99]">Nilai Akhir Ujian</div>
+                        <div id="resFinalScore" class="text-5xl sm:text-6xl font-extrabold text-[#0d6efd] my-2">0</div>
+                        <div class="text-xs text-gray-600">Skala 0 &ndash; 100</div>
+                    </div>
+
+                    <!-- Statistik Kotak-Kotak -->
+                    <div class="md:col-span-8 grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5 text-center">
+                            <div class="text-xs text-gray-500 font-bold">Total Soal</div>
+                            <div id="resTotalSoal" class="text-2xl font-bold text-gray-800 mt-1">0</div>
+                        </div>
+                        <div class="bg-blue-50/70 border border-blue-200 rounded-lg p-3.5 text-center">
+                            <div class="text-xs text-blue-700 font-bold">Soal Dijawab</div>
+                            <div id="resDijawab" class="text-2xl font-bold text-blue-800 mt-1">0</div>
+                        </div>
+                        <div class="bg-gray-100 border border-gray-300 rounded-lg p-3.5 text-center">
+                            <div class="text-xs text-gray-600 font-bold">Tidak Dijawab</div>
+                            <div id="resKosong" class="text-2xl font-bold text-gray-700 mt-1">0</div>
+                        </div>
+                        <div class="bg-emerald-50 border border-emerald-300 rounded-lg p-3.5 text-center">
+                            <div class="text-xs text-emerald-700 font-bold">Jawaban Benar</div>
+                            <div id="resBenar" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
+                        </div>
+                        <div class="bg-red-50 border border-red-300 rounded-lg p-3.5 text-center col-span-1 sm:col-span-2">
+                            <div class="text-xs text-red-700 font-bold">Jawaban Salah</div>
+                            <div id="resSalah" class="text-2xl font-extrabold text-red-600 mt-1">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tombol Aksi -->
+                <div class="bg-gray-50 px-6 py-4 border-t border-gray-200 flex flex-wrap items-center justify-end gap-3">
+                    <button onclick="restartSameExam()" class="bg-[#2880c8] hover:bg-[#1e6cb0] text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-lg shadow transition">
+                        ↻ Ulangi Ujian Ini
+                    </button>
+                    <button onclick="backToSetup()" class="ut-btn-orange text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-lg shadow transition">
+                        Unggah File PDF Baru
+                    </button>
+                </div>
+            </section>
+
+            <!-- Rincian Tabel Evaluasi per Nomor Soal -->
+            <section class="bg-white rounded-lg shadow-sm border border-blue-200 overflow-hidden">
+                <div class="bg-[#e6f2ff] px-6 py-3 border-b border-blue-200 flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="font-bold text-[#003366] text-base">Rincian Evaluasi Jawaban Anda vs Kunci Jawaban PDF</h2>
+                    <span class="text-xs text-gray-600">Kunci jawaban diambil otomatis dari stabilo kuning PDF</span>
+                </div>
+                <div id="reviewListContainer" class="divide-y divide-gray-200">
+                    <!-- Diisi dinamis -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- =====================================================================
+         JAVASCRIPT LOGIC: HYBRID PDF HIGHLIGHT DETECTOR, SUO UT UI, & GRADING
+         ===================================================================== -->
+    <script>
+        // Tangkap error tak terduga agar tidak mematikan antarmuka secara diam-diam
+        window.addEventListener('error', function(e) {
+            console.error('Runtime Error:', e.message);
+        });
+
+        // Konfigurasi Worker PDF.js dengan penanganan fallback aman di lingkungan sandbox/iframe
+        if (typeof pdfjsLib !== 'undefined') {
+            try {
+                pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            } catch (e) {
+                console.warn('Gagal mengatur workerSrc eksternal, menggunakan fallback disableWorker:', e);
+            }
+        }
+
+        // =========================================================================
+        // 1. STATE APLIKASI
+        // =========================================================================
+        let allUploadedQuestions = []; // Seluruh soal yang berhasil diekstrak dari PDF
+        let examQuestions = [];        // Subset soal yang dipilih untuk dikerjakan
+        let userAnswers = {};          // Map idx -> 'A' | 'B' | 'C' | 'D'
+        let doubtFlags = {};           // Map idx -> boolean (Ragu-ragu)
+        let currentQuestionIdx = 0;    // Indeks soal aktif (0-based)
+        let remainingSeconds = 5400;   // Sisa waktu ujian (detik)
+        let timerInterval = null;
+        let currentZoom = 100;         // Persentase zoom font soal (default 100%)
+        let calcExpression = '';
+        let isPreviewVisible = false;  // Status tampil/sembunyi tabel cek kunci jawaban
+
+        // =========================================================================
+        // 2. DRAG & DROP FILE PDF HANDLER
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            const dropZone = document.getElementById('pdfDropZone');
+            if (!dropZone) return;
+
+            ['dragenter', 'dragover'].forEach(evtName => {
+                dropZone.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.add('border-[#2880c8]', 'bg-blue-50');
+                });
+            });
+
+            ['dragleave', 'drop'].forEach(evtName => {
+                dropZone.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.remove('border-[#2880c8]', 'bg-blue-50');
+                });
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                const files = e.dataTransfer.files;
+                if (files && files.length > 0) {
+                    const file = files[0];
+                    if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+                        processPdfFile(file);
+                    } else {
+                        showAlert('Format File Salah', 'Harap unggah file dengan format PDF (.pdf).');
+                    }
+                }
+            });
+        });
+
+        // =========================================================================
+        // 3. KALKULATOR MINI & MODAL UI HELPERS
+        // =========================================================================
+        function toggleCalculator(forceState) {
+            const modal = document.getElementById('calculatorModal');
+            if (typeof forceState === 'boolean') {
+                modal.classList.toggle('hidden', !forceState);
+            } else {
+                modal.classList.toggle('hidden');
+            }
+        }
+
+        function calcAppend(val) {
+            if (calcExpression === '0' && val !== '.') calcExpression = '';
+            calcExpression += val;
+            document.getElementById('calcDisplay').value = calcExpression || '0';
+        }
+
+        function calcClear() {
+            calcExpression = '';
+            document.getElementById('calcDisplay').value = '0';
+        }
+
+        function calcBackspace() {
+            calcExpression = calcExpression.slice(0, -1);
+            document.getElementById('calcDisplay').value = calcExpression || '0';
+        }
+
+        function calcEquals() {
+            try {
+                if (!/^[0-9+\-*/.() ]+$/.test(calcExpression)) throw new Error('Invalid');
+                const res = Function('"use strict";return (' + calcExpression + ')')();
+                calcExpression = String(Number.isFinite(res) ? Number(res.toFixed(6)) : 0);
+                document.getElementById('calcDisplay').value = calcExpression;
+            } catch (e) {
+                document.getElementById('calcDisplay').value = 'Error';
+                calcExpression = '';
+            }
+        }
+
+        function showAlert(title, message) {
+            const backdrop = document.getElementById('customModalBackdrop');
+            document.getElementById('customModalTitle').textContent = title;
+            document.getElementById('customModalMessage').textContent = message;
+            const actions = document.getElementById('customModalActions');
+            actions.innerHTML = `
+                <button onclick="closeCustomModal()" class="bg-[#2880c8] hover:bg-[#1e6cb0] text-white font-bold px-4 py-1.5 rounded text-xs shadow">
+                    Mengerti
+                </button>
+            `;
+            backdrop.classList.remove('hidden');
+            backdrop.classList.add('flex');
+        }
+
+        function showConfirm(title, message, onConfirmCallback) {
+            const backdrop = document.getElementById('customModalBackdrop');
+            document.getElementById('customModalTitle').textContent = title;
+            document.getElementById('customModalMessage').textContent = message;
+            const actions = document.getElementById('customModalActions');
+            actions.innerHTML = '';
+
+            const btnCancel = document.createElement('button');
+            btnCancel.className = 'bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold px-4 py-1.5 rounded text-xs';
+            btnCancel.textContent = 'Batal';
+            btnCancel.onclick = closeCustomModal;
+
+            const btnOk = document.createElement('button');
+            btnOk.className = 'bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-1.5 rounded text-xs shadow';
+            btnOk.textContent = 'Ya, Lanjutkan';
+            btnOk.onclick = () => {
+                closeCustomModal();
+                onConfirmCallback();
+            };
+
+            actions.appendChild(btnCancel);
+            actions.appendChild(btnOk);
+
+            backdrop.classList.remove('hidden');
+            backdrop.classList.add('flex');
+        }
+
+        function closeCustomModal() {
+            const backdrop = document.getElementById('customModalBackdrop');
+            backdrop.classList.add('hidden');
+            backdrop.classList.remove('flex');
+        }
+
+        function togglePetunjukModal(show) {
+            const modal = document.getElementById('petunjukModal');
+            if (show) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        // =========================================================================
+        // 4. SOAL DEMO UT (5 SOAL)
+        // =========================================================================
+        function loadSampleQuestions() {
+            const samples = [
+                {
+                    question: "Dalam konteks komunikasi korporasi, apa dampak utama yang bisa timbul dari isu yang tidak ditangani dengan baik?",
+                    options: {
+                        A: "meningkatkan efisiensi internal dan memperkuat hubungan antar karyawan.",
+                        B: "menurunnya reputasi perusahaan dan melemahnya kepercayaan publik.",
+                        C: "menyederhanakan proses bisnis dan mengurangi tekanan regulasi eksternal.",
+                        D: "meningkatkan loyalitas konsumen dan mempercepat pertumbuhan bisnis."
+                    },
+                    answer: "B",
+                    detectedFromHighlight: true
+                },
+                {
+                    question: "Sebuah rumah sakit mengalami krisis akibat dugaan malpraktik medis. Stakeholder internal dari divisi mana saja yang harus berkolaborasi dalam mengelola krisis ini?",
+                    options: {
+                        A: "Hanya Direktur Medis dan Kepala Humas.",
+                        B: "Direktur Utama, Direktur Medis, Legal, Humas, HR, dan Quality Assurance.",
+                        C: "Semua Dokter dan Perawat di Rumah Sakit.",
+                        D: "Hanya Divisi Administrasi dan Keuangan."
+                    },
+                    answer: "B",
+                    detectedFromHighlight: true
+                },
+                {
+                    question: "Tiga elemen penting dalam membentuk persepsi publik terhadap perusahaan terdiri atas identitas korporat, citra korporat, dan ....",
+                    options: {
+                        A: "strategi pemasaran",
+                        B: "loyalitas pelanggan",
+                        C: "nilai saham perusahaan",
+                        D: "reputasi korporat"
+                    },
+                    answer: "D",
+                    detectedFromHighlight: true
+                },
+                {
+                    question: "Respons manajemen dianggap sangat penting dalam mengatasi isu dan krisis yang menimpa PT. Blue Bird, Tbk. terkait tuduhan penggelapan saham karena dapat....",
+                    options: {
+                        A: "menghapus semua tuduhan hukum yang diarahkan kepada perusahaan",
+                        B: "menjaga stabilitas reputasi perusahaan dengan memberikan klarifikasi yang jelas kepada publik",
+                        C: "menjamin perusahaan tidak akan pernah mengalami krisis di masa depan",
+                        D: "mengalihkan perhatian publik dari isu yang sedang terjadi"
+                    },
+                    answer: "B",
+                    detectedFromHighlight: true
+                },
+                {
+                    question: "Dalam konteks apologia theory, strategi komunikasi yang digunakan organisasi ketika menghadapi tuduhan pelanggaran bertujuan untuk....",
+                    options: {
+                        A: "membuktikan bahwa tuduhan publik selalu benar dan perusahaan wajib mengakuinya sepenuhnya",
+                        B: "mengabaikan tuduhan publik agar perhatian media beralih ke isu lain yang lebih besar",
+                        C: "melindungi citra organisasi dengan cara memberikan pembelaan, penjelasan, serta penataan ulang makna dari tuduhan yang muncul",
+                        D: "menggantikan seluruh manajemen puncak untuk menghilangkan akar permasalahan reputasi"
+                    },
+                    answer: "C",
+                    detectedFromHighlight: true
+                }
+            ];
+
+            allUploadedQuestions = samples;
+            isPreviewVisible = false;
+            document.getElementById('pdfUploadLabel').textContent = 'Soal Demo UT Dimuat (5 Soal Pilihan Ganda)';
+            updateExamSummaryBar();
+            renderQuestionPreviewTable();
+            showAlert('Soal Demo Dimuat', '5 soal demo UT lengkap dengan kunci jawaban berhasil dimuat.');
+        }
+
+        // =========================================================================
+        // 5. MESIN PEMBACA PDF & DETEKSI HIGHLIGHT / STABILO KUNING (HYBRID 3-METODE)
+        // =========================================================================
+        function handlePdfUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            processPdfFile(file);
+            event.target.value = '';
+        }
+
+        function isYellowPixel(r, g, b) {
+            // Deteksi warna kuning stabilo / highlight PDF sesuai spesifikasi akurasi tinggi
+            return (r > 195 && g > 175 && b < 150 && (r - b) > 55) || (r > 205 && g > 190 && b < 165);
+        }
+
+        function isRectOverlap(rectA, rectB) {
+            // rect format: [xMin, yMin, xMax, yMax]
+            const overlapX = Math.max(0, Math.min(rectA[2], rectB[2]) - Math.max(rectA[0], rectB[0]));
+            const overlapY = Math.max(0, Math.min(rectA[3], rectB[3]) - Math.max(rectA[1], rectB[1]));
+            return (overlapX * overlapY) > 0;
+        }
+
+        async function loadPdfDocumentWithFallback(arrayBuffer) {
+            // Salin buffer agar jika percobaan pertama gagal (worker CORS/sandbox), percobaan kedua tetap utuh
+            const bufferCopy1 = arrayBuffer.slice(0);
+            const bufferCopy2 = arrayBuffer.slice(0);
+
+            try {
+                // Gunakan disableWorker: true secara langsung agar aman dari pembatasan sandbox/CORS iframe
+                const directTask = pdfjsLib.getDocument({
+                    data: bufferCopy1,
+                    disableWorker: true,
+                    cMapUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/',
+                    cMapPacked: true
+                });
+                return await directTask.promise;
+            } catch (directErr) {
+                console.warn('Mode disableWorker mengalami kendala, mencoba dengan worker standar:', directErr);
+                const fallbackTask = pdfjsLib.getDocument({
+                    data: bufferCopy2,
+                    cMapUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/',
+                    cMapPacked: true
+                });
+                return await fallbackTask.promise;
+            }
+        }
+
+        async function processPdfFile(file) {
+            if (typeof pdfjsLib === 'undefined') {
+                showAlert('Library PDF Belum Siap', 'Gagal memuat PDF.js dari CDN. Pastikan koneksi internet aktif lalu muat ulang halaman.');
+                return;
+            }
+
+            const progressContainer = document.getElementById('pdfProgressContainer');
+            const progressText = document.getElementById('pdfProgressText');
+            const progressPercent = document.getElementById('pdfProgressPercent');
+            const progressBar = document.getElementById('pdfProgressBar');
+            const uploadLabel = document.getElementById('pdfUploadLabel');
+
+            progressContainer.classList.remove('hidden');
+            progressBar.style.width = '2%';
+            progressPercent.textContent = '2%';
+            uploadLabel.textContent = `Memproses file: ${file.name}`;
+
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                if (!arrayBuffer || arrayBuffer.byteLength === 0) {
+                    throw new Error('File PDF kosong atau tidak dapat dibaca oleh browser.');
+                }
+
+                const pdf = await loadPdfDocumentWithFallback(arrayBuffer);
+                const totalPages = pdf.numPages;
+
+                // Offscreen Canvas untuk memindai warna piksel highlight kuning
+                const offCanvas = document.createElement('canvas');
+                const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
+
+                const allPageLines = [];
+                let detectedCourseTitle = '';
+
+                for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+                    const pct = Math.round((pageNum / totalPages) * 94);
+                    progressText.textContent = `Memindai teks & stabilo kuning: Halaman ${pageNum} dari ${totalPages}...`;
+                    progressPercent.textContent = `${pct}%`;
+                    progressBar.style.width = `${pct}%`;
+
+                    const page = await pdf.getPage(pageNum);
+                    const scale = 1.25; // Skala optimal untuk pemindaian teks & stabilo kuning
+                    const viewport = page.getViewport({ scale });
+
+                    offCanvas.width = Math.floor(viewport.width);
+                    offCanvas.height = Math.floor(viewport.height);
+                    offCtx.fillStyle = '#ffffff';
+                    offCtx.fillRect(0, 0, offCanvas.width, offCanvas.height);
+
+                    // Render halaman PDF ke Offscreen Canvas
+                    await page.render({ canvasContext: offCtx, viewport }).promise;
+
+                    // Beri jeda singkat agar main-thread browser tetap responsif (mencegah Not Responding)
+                    await new Promise(resolve => setTimeout(resolve, 15));
+
+                    // Metode (a): Periksa Anotasi PDF (Highlight Kuning bawaan PDF Annotator)
+                    let annotations = [];
+                    try {
+                        annotations = await page.getAnnotations();
+                    } catch (annotErr) {
+                        console.warn(`Anotasi halaman ${pageNum} dilewati:`, annotErr);
+                    }
+
+                    const yellowAnnotRects = [];
+                    annotations.forEach(annot => {
+                        if (annot.rect && (annot.subtype === 'Highlight' || annot.color)) {
+                            const col = annot.color; // Array RGB [0..255] atau [0..1]
+                            let isYellowAnnot = false;
+                            if (!col || col.length < 3) {
+                                isYellowAnnot = (annot.subtype === 'Highlight');
+                            } else {
+                                const r = col[0] <= 1 ? col[0] * 255 : col[0];
+                                const g = col[1] <= 1 ? col[1] * 255 : col[1];
+                                const b = col[2] <= 1 ? col[2] * 255 : col[2];
+                                if (isYellowPixel(r, g, b)) isYellowAnnot = true;
+                            }
+                            if (isYellowAnnot) {
+                                yellowAnnotRects.push(annot.rect);
+                            }
+                        }
+                    });
+
+                    // Ekstrak teks beserta koordinat PDF-nya
+                    const textContent = await page.getTextContent();
+                    const linesMap = [];
+
+                    textContent.items.forEach(item => {
+                        const str = item.str;
+                        if (!str || !str.trim()) return;
+
+                        const tx = item.transform;
+                        const pdfX = tx[4];
+                        const pdfY = tx[5];
+                        const pdfW = Math.max(item.width || (str.length * 5), 8);
+                        const pdfH = Math.max(Math.abs(tx[3]) || item.height || 10, 9);
+
+                        // Bounding box dalam koordinat PDF [x1, y1, x2, y2]
+                        const pdfRect = [pdfX, pdfY - pdfH * 0.25, pdfX + pdfW, pdfY + pdfH * 1.0];
+
+                        // Cek Metode (a): Tumpang tindih dengan anotasi highlight kuning
+                        let hasYellowAnnot = yellowAnnotRects.some(aRect => isRectOverlap(pdfRect, aRect));
+
+                        // Konversi koordinat PDF ke koordinat pixel Canvas menggunakan convertToViewportRectangle
+                        const vpRect = viewport.convertToViewportRectangle(pdfRect);
+                        const cxMin = Math.max(0, Math.floor(Math.min(vpRect[0], vpRect[2])));
+                        const cyMin = Math.max(0, Math.floor(Math.min(vpRect[1], vpRect[3])));
+                        const cxMax = Math.min(offCanvas.width - 1, Math.ceil(Math.max(vpRect[0], vpRect[2])));
+                        const cyMax = Math.min(offCanvas.height - 1, Math.ceil(Math.max(vpRect[1], vpRect[3])));
+
+                        const boxW = cxMax - cxMin;
+                        const boxH = cyMax - cyMin;
+                        let yellowPixelRatio = 0;
+
+                        // Cek Metode (b): Pindai piksel di belakang bounding box item teks pada canvas
+                        if (boxW > 1 && boxH > 1) {
+                            const imgData = offCtx.getImageData(cxMin, cyMin, boxW, boxH).data;
+                            let yellowCount = 0;
+                            let totalSampled = 0;
+
+                            for (let py = 0; py < boxH; py += 2) {
+                                for (let px = 0; px < boxW; px += 2) {
+                                    const idx = (py * boxW + px) * 4;
+                                    const r = imgData[idx];
+                                    const g = imgData[idx + 1];
+                                    const b = imgData[idx + 2];
+                                    totalSampled++;
+                                    if (isYellowPixel(r, g, b)) {
+                                        yellowCount++;
+                                    }
+                                }
+                            }
+                            if (totalSampled > 0) {
+                                yellowPixelRatio = yellowCount / totalSampled;
+                            }
+                        }
+
+                        // Rekonstruksi baris berdasarkan koordinat Y dengan toleransi vertikal 7.5pt
+                        let lineObj = linesMap.find(l => Math.abs(l.pdfY - pdfY) <= 7.5);
+                        if (!lineObj) {
+                            lineObj = {
+                                pageNum,
+                                pdfY,
+                                canvasYMin: cyMin,
+                                canvasYMax: cyMax,
+                                items: [],
+                                maxYellowRatio: 0,
+                                hasYellowAnnot: false
+                            };
+                            linesMap.push(lineObj);
+                        } else {
+                            lineObj.canvasYMin = Math.min(lineObj.canvasYMin, cyMin);
+                            lineObj.canvasYMax = Math.max(lineObj.canvasYMax, cyMax);
+                        }
+
+                        lineObj.items.push({
+                            x: pdfX,
+                            y: pdfY,
+                            height: pdfH,
+                            width: pdfW,
+                            text: str,
+                            yellowRatio: yellowPixelRatio,
+                            hasYellowAnnot
+                        });
+
+                        if (yellowPixelRatio > lineObj.maxYellowRatio) {
+                            lineObj.maxYellowRatio = yellowPixelRatio;
+                        }
+                        if (hasYellowAnnot) {
+                            lineObj.hasYellowAnnot = true;
+                        }
+                    });
+
+                    // Urutkan baris dari atas ke bawah halaman (Y terbesar ke terkecil)
+                    linesMap.sort((a, b) => b.pdfY - a.pdfY);
+
+                    // Tahap A: Rakit item pembilang & penyebut yang berada dalam satu grup baris (toleransi Y <= 7.5pt) namun berbeda Y secara vertikal (seperti A. 4/10, a/2, a/8, (n-1)s^2 / chi^2)
+                    linesMap.forEach(lineObj => {
+                        const items = lineObj.items;
+                        if (items.length < 2) return;
+                        const numericChoiceLabel = items.some(it => /^[A-D]\.\s*\d/.test(it.text.trim()));
+                        const numericChoiceCount = items.filter(it => /^\d+$/.test(it.text.trim())).length;
+                        if (numericChoiceLabel && numericChoiceCount >= 5) return;
+                        // Urutkan kandidat pembilang agar variabel pembilang (seperti 'a') diproses lebih dulu daripada huruf fungsi 'P'
+                        const sortedNums = [...items].sort((a, b) => {
+                            const aIsVar = /^[a-z]$/.test(a.text.trim()) ? 0 : 1;
+                            const bIsVar = /^[a-z]$/.test(b.text.trim()) ? 0 : 1;
+                            return aIsVar - bIsVar || a.x - b.x;
+                        });
+                        sortedNums.forEach(numIt => {
+                            if (numIt._consumedFractionDen || numIt._consumedFractionNum) return;
+                            const numTxt = numIt.text.trim();
+                            if (!/^(?:\d{1,3}|[a-zA-Z]|[a-zA-Z0-9]+\s*[\-−+]\s*[a-zA-Z0-9]+|\(n-1\)s2?)$/.test(numTxt)) return;
+                            // Jangan jadikan huruf 'P' sebelum '(X =' sebagai pembilang pecahan
+                            const isFuncP = numTxt === 'P' && items.some(nx => nx.x > numIt.x && (nx.x - (numIt.x + numIt.width)) < 8 && /^\(/.test(nx.text.trim()));
+                            if (isFuncP) return;
+
+                            const numCenterX = numIt.x + numIt.width / 2;
+                            // Cari item penyebut yang berada tepat di bawah numIt (pdfY lebih kecil 3..15pt dan X sejajar)
+                            let bestDen = null;
+                            let bestDx = Infinity;
+                            items.forEach(d => {
+                                if (d === numIt || d._consumedFractionDen || d._consumedFractionNum) return;
+                                const rawD = d.text.trim();
+                                const dTxt = rawD.replace(/[,;.]$/, '');
+                                if (/^[A-D]\.?$/.test(dTxt)) return;
+                                const dy = numIt.y - d.y;
+                                // Hitung pusat X berdasarkan angka penyebut saja (abaikan lebar tanda koma di belakang)
+                                const effectiveWidth = rawD.length > dTxt.length ? d.width * (dTxt.length / rawD.length) : d.width;
+                                const dCenterX = d.x + effectiveWidth / 2;
+                                const dx = Math.abs(dCenterX - numCenterX);
+                                if (dy >= 3 && dy <= 15 && dx <= 24 && /^(?:\d{1,3}|[a-zA-Z]|[a-zA-Z0-9]+\s*[\-−+]\s*[a-zA-Z0-9]+|χ2?1?−?α?\/?2?)$/.test(dTxt)) {
+                                    if (dx < bestDx) {
+                                        bestDx = dx;
+                                        bestDen = d;
+                                    }
+                                }
+                            });
+                            if (bestDen) {
+                                const rawDen = bestDen.text.trim();
+                                const trailingPunctMatch = rawDen.match(/([,;.])$/);
+                                const cleanDen = trailingPunctMatch ? rawDen.slice(0, -1) : rawDen;
+                                const trailingPunct = trailingPunctMatch ? trailingPunctMatch[1] : '';
+                                numIt.text = `${numTxt}/${cleanDen}${trailingPunct}`;
+                                numIt.width = Math.min(numIt.width, bestDen.width);
+                                numIt.yellowRatio = Math.max(numIt.yellowRatio, bestDen.yellowRatio);
+                                numIt.hasYellowAnnot = numIt.hasYellowAnnot || bestDen.hasYellowAnnot;
+                                numIt._consumedFractionNum = true;
+                                bestDen._consumedFractionDen = true;
+                            }
+                        });
+                        lineObj.items = items.filter(it => !it._consumedFractionDen);
+                    });
+
+                    // Tahap B: Gabungkan baris terpisah yang merupakan bagian vertikal dari rumus matematika (pecahan murni & batas Sigma ∑)
+                    const mergedLinesMap = [];
+                    for (let m = 0; m < linesMap.length; m++) {
+                        const curr = linesMap[m];
+                        const currRawText = curr.items.map(it => it.text).join('').trim();
+                        const prev = mergedLinesMap.length > 0 ? mergedLinesMap[mergedLinesMap.length - 1] : null;
+                        const next = (m + 1 < linesMap.length) ? linesMap[m + 1] : null;
+
+                        // Cek apakah baris saat ini adalah baris pembilang murni (misal "a a a a" di atas "Jika P(X = 1) = , P(X = 2) = ..." dan "2 2 8 8" di bawahnya)
+                        if (next && (curr.pdfY - next.pdfY) > 3 && (curr.pdfY - next.pdfY) <= 18) {
+                            const currSorted = [...curr.items].sort((a, b) => a.x - b.x);
+                            const nextSorted = [...next.items].sort((a, b) => a.x - b.x);
+                            const nextRawText = nextSorted.map(it => it.text).join(' ').trim();
+                            const numericChoiceLabel = currSorted.some(it => /^[A-D]\.\s*\d/.test(it.text.trim()));
+                            const numericChoiceCount = currSorted.filter(it => /^\d+$/.test(it.text.trim())).length;
+                            const currHasOptLabel = currSorted.some(it => /^[A-D]\.?$/.test(it.text.trim())) ||
+                                (numericChoiceLabel && numericChoiceCount >= 5);
+                            const currIsPureMathTokens = currSorted.every(it => /^(?:\d{1,2}|[a-zA-Z]|\(n-1\)s2?)$/.test(it.text.trim()));
+                            const isEquationOrSentenceLine = (!currIsPureMathTokens && /[;:]|\b(?:Laki|Perempuan|Maka|Jika|sama|dengan|adalah|ialah|dari)\b/i.test(currRawText)) ||
+                                                             (!currIsPureMathTokens && /[;:]|\b(?:Laki|Perempuan|Maka|Jika|sama|dengan|adalah|ialah|dari)\b/i.test(nextRawText));
+                            let matchedFractionPairs = 0;
+
+                            if (!currHasOptLabel && !isEquationOrSentenceLine) {
+                                // Cari penyebut baik pada baris next (m+1) maupun baris m+2 (jika baris tengah berisi teks utama seperti "Jika P(X = 1) = , ...")
+                                const candidateDenLine = (m + 2 < linesMap.length && (next.pdfY - linesMap[m + 2].pdfY) > 3 && (next.pdfY - linesMap[m + 2].pdfY) <= 16 &&
+                                    linesMap[m + 2].items.every(it => /^(?:\d{1,2}|[a-zA-Z]|χ2?1?−?α?\/?2?)$/.test(it.text.trim())))
+                                    ? linesMap[m + 2]
+                                    : next;
+                                const denSorted = [...candidateDenLine.items].sort((a, b) => a.x - b.x);
+
+                                currSorted.forEach(numIt => {
+                                    const numTxt = numIt.text.trim();
+                                    if (!/^(?:\d{1,2}|[a-zA-Z]|\(n-1\)s2?)$/.test(numTxt)) return;
+                                    const isAttachedSubscript = currSorted.some(other =>
+                                        other !== numIt &&
+                                        /^[A-Za-z]$/.test(other.text.trim()) &&
+                                        (numIt.x - (other.x + other.width)) >= -2 &&
+                                        (numIt.x - (other.x + other.width)) <= 5
+                                    );
+                                    if (isAttachedSubscript) return;
+
+                                    const numCenterX = numIt.x + numIt.width / 2;
+                                    const denIt = denSorted.find(d => {
+                                        if (d._consumedFractionDen) return false;
+                                        const dTxt = d.text.trim().replace(/[,;.]$/, '');
+                                        if (/^[A-D]\.?$/.test(dTxt)) return false;
+                                        const dCenterX = d.x + d.width / 2;
+                                        return Math.abs(dCenterX - numCenterX) <= 18 && /^(?:\d{1,2}|[a-zA-Z]|χ2?1?−?α?\/?2?)$/.test(dTxt);
+                                    });
+                                    const denHasOptLabel = denSorted.some(it => /^[A-D]\.?$/.test(it.text.trim()));
+                                    if (denIt && (!denHasOptLabel || denSorted.every(it => /^[A-D]\.?$/.test(it.text.trim()) || it === denIt))) {
+                                        const rawDen = denIt.text.trim();
+                                        const punct = rawDen.match(/([,;.])$/)?.[1] || '';
+                                        const cleanDen = punct ? rawDen.slice(0, -1) : rawDen;
+                                        numIt.text = `${numTxt}/${cleanDen}${punct}`;
+                                        numIt.yellowRatio = Math.max(numIt.yellowRatio, denIt.yellowRatio);
+                                        numIt.hasYellowAnnot = numIt.hasYellowAnnot || denIt.hasYellowAnnot;
+                                        denIt._consumedFractionDen = true;
+                                        matchedFractionPairs++;
+                                    }
+                                });
+
+                                if (matchedFractionPairs > 0) {
+                                    candidateDenLine.items = denSorted.filter(d => !d._consumedFractionDen);
+                                    next.items = [...next.items, ...currSorted];
+                                    next.canvasYMin = Math.min(next.canvasYMin, curr.canvasYMin);
+                                    if (candidateDenLine !== next && candidateDenLine.items.length === 0) {
+                                        linesMap.splice(m + 2, 1);
+                                    }
+                                    continue;
+                                }
+                            }
+                        }
+
+                        // Cek apakah baris saat ini adalah batas atas Sigma (misal angka "6" atau "5" atau "10" tepat di atas "∑")
+                        if (next && (curr.pdfY - next.pdfY) > 6 && (curr.pdfY - next.pdfY) <= 18 && /^\d+$/.test(currRawText) && /∑/.test(next.items.map(it => it.text).join(''))) {
+                            const topLimitNum = currRawText;
+                            const sigmaItem = next.items.find(it => /∑/.test(it.text));
+                            if (sigmaItem) {
+                                sigmaItem.text = sigmaItem.text.replace(/∑/, `∑${topLimitNum} `);
+                                next.canvasYMin = Math.min(next.canvasYMin, curr.canvasYMin);
+                                continue;
+                            }
+                        }
+
+                        // Cek apakah baris saat ini adalah batas bawah Sigma (misal "i=1" tepat di bawah "∑")
+                        if (prev && (prev.pdfY - curr.pdfY) > 6 && (prev.pdfY - curr.pdfY) <= 18 && /^[a-z]\s*=\s*\d+$/i.test(currRawText) && /∑/.test(prev.items.map(it => it.text).join(''))) {
+                            const bottomLimit = currRawText.replace(/\s+/g, '');
+                            const sigmaItem = prev.items.find(it => /∑/.test(it.text));
+                            if (sigmaItem) {
+                                sigmaItem.text = sigmaItem.text.replace(/∑(\d+)?\s*/, (_, topVal) => topVal ? `∑_{${bottomLimit}}^{${topVal}} ` : `∑_${bottomLimit} `);
+                                prev.canvasYMax = Math.max(prev.canvasYMax, curr.canvasYMax);
+                                continue;
+                            }
+                        }
+
+                        mergedLinesMap.push(curr);
+                    }
+
+                    const currentPageLines = [];
+                    mergedLinesMap.forEach(lineObj => {
+                        lineObj.items.sort((a, b) => a.x - b.x);
+                        let joinedText = '';
+                        let prevRightX = null;
+
+                        lineObj.items.forEach(it => {
+                            const chunk = it.text;
+                            if (prevRightX !== null) {
+                                const gap = it.x - prevRightX;
+                                if (gap > 1.8 && !joinedText.endsWith(' ') && !chunk.startsWith(' ')) {
+                                    joinedText += ' ';
+                                }
+                            }
+                            joinedText += chunk;
+                            prevRightX = it.x + it.width;
+                        });
+
+                        joinedText = joinedText.replace(/^\s+|\s+$/g, '').trim();
+                        if (!joinedText) return;
+
+                        // Deteksi otomatis judul mata kuliah dari halaman 1
+                        if (pageNum === 1 && !detectedCourseTitle) {
+                            const titleMatch = joinedText.match(/SOAL\s+UAS\s*[-–:]\s*(.+)/i);
+                            if (titleMatch && titleMatch[1]) {
+                                detectedCourseTitle = titleMatch[1].trim();
+                            }
+                        }
+
+                        const lineEntry = {
+                            text: joinedText,
+                            items: lineObj.items,
+                            hasYellowAnnot: lineObj.hasYellowAnnot,
+                            maxYellowRatio: lineObj.maxYellowRatio,
+                            pageNum: lineObj.pageNum,
+                            canvasYMin: lineObj.canvasYMin,
+                            canvasYMax: lineObj.canvasYMax,
+                            preCroppedDiagramUrl: null,
+                            preCroppedTopPageUrl: null,
+                            preCroppedOptionImages: null,
+                            topPageOptionImages: null
+                        };
+                        currentPageLines.push(lineEntry);
+                        allPageLines.push(lineEntry);
+                    });
+
+                    // Potong gambar/diagram HANYA pada halaman yang memang memiliki diagram/histogram dengan resolusi HD (2.2x PNG)
+                    const hasDiagramOnPage = currentPageLines.some(ln => /(diagram|gambar|grafik|histogram|pohon|bagan|skema|kurva)/i.test(ln.text)) ||
+                                             (pageNum > 1 && currentPageLines.length > 0 && currentPageLines[0].canvasYMin > 120);
+                    if (hasDiagramOnPage) {
+                        const hdScale = 2.2;
+                        const hdRatio = hdScale / scale;
+                        const hdViewport = page.getViewport({ scale: hdScale });
+                        const hdCanvas = document.createElement('canvas');
+                        hdCanvas.width = Math.floor(hdViewport.width);
+                        hdCanvas.height = Math.floor(hdViewport.height);
+                        const hdCtx = hdCanvas.getContext('2d', { willReadFrequently: true });
+                        hdCtx.imageSmoothingEnabled = false;
+                        hdCtx.fillStyle = '#ffffff';
+                        hdCtx.fillRect(0, 0, hdCanvas.width, hdCanvas.height);
+                        await page.render({ canvasContext: hdCtx, viewport: hdViewport }).promise;
+
+                        // Kasus 0: Gambar 4 pilihan grafik A, B, C, D berada di bagian atas halaman baru (seperti Halaman 2)
+                        if (pageNum > 1 && currentPageLines.length > 0 && currentPageLines[0].canvasYMin > 120) {
+                            const topImgH = currentPageLines[0].canvasYMin - 8;
+                            if (topImgH >= 100) {
+                                const quadYellow = detectQuadrantYellowInCanvas(offCtx, offCanvas.width, topImgH);
+                                const splitOpts = splitFourOptionImagesFromCanvas(hdCanvas, 0, topImgH * hdRatio, true);
+                                const topCropUrl = cropCanvasRegion(hdCanvas, 0, topImgH * hdRatio, true);
+                                if (splitOpts) {
+                                    currentPageLines[0].topPageOptionImages = splitOpts;
+                                    currentPageLines[0].topPageQuadrantYellow = quadYellow;
+                                } else if (topCropUrl) {
+                                    currentPageLines[0].preCroppedTopPageUrl = topCropUrl;
+                                    currentPageLines[0].topPageQuadrantYellow = quadYellow;
+                                }
+                            }
+                        }
+
+                        for (let i = 0; i < currentPageLines.length; i++) {
+                            const ln = currentPageLines[i];
+
+                            // Kasus 1: Gambar 4 opsi grafik A-D berada di bawah kalimat "Histogram untuk interval kelas..."
+                            if (/^Histogram\s+untuk\s+interval\s+kelas/i.test(ln.text)) {
+                                let bottomLimitY = offCanvas.height - 45;
+                                for (let j = i + 1; j < currentPageLines.length; j++) {
+                                    const nextLn = currentPageLines[j];
+                                    if (/^(\d{1,3}\.|Bank\s+Soal\s+UAS|Pengukuran\s+keasaman)/i.test(nextLn.text)) {
+                                        bottomLimitY = nextLn.canvasYMin - 8;
+                                        break;
+                                    }
+                                }
+                                const cropTop = ln.canvasYMax + 4;
+                                const cropH = bottomLimitY - cropTop;
+                                if (cropH >= 80) {
+                                    const splitOpts = splitFourOptionImagesFromCanvas(hdCanvas, cropTop * hdRatio, cropH * hdRatio, true);
+                                    if (splitOpts) {
+                                        ln.preCroppedOptionImages = splitOpts;
+                                    } else {
+                                        ln.preCroppedDiagramUrl = cropCanvasRegion(hdCanvas, cropTop * hdRatio, cropH * hdRatio, true);
+                                    }
+                                }
+                            }
+
+                            // Kasus 2: Gambar/Diagram berada di tengah-tengah baris teks soal (antara pengantar & pertanyaan penutup, mis. Diagram Pohon)
+                            if (!ln.preCroppedDiagramUrl && !ln.preCroppedOptionImages && /(diagram|gambar|grafik|pohon|bagan|skema|kurva)/i.test(ln.text)) {
+                                for (let j = i + 1; j < Math.min(i + 8, currentPageLines.length); j++) {
+                                    const nextLn = currentPageLines[j];
+                                    if (/^[A-D]\./.test(nextLn.text)) break;
+                                    const gapTop = currentPageLines[j - 1].canvasYMax + 5;
+                                    const gapH = (nextLn.canvasYMin - 5) - gapTop;
+                                    if (gapH >= 45) {
+                                        ln.preCroppedDiagramUrl = cropCanvasRegion(hdCanvas, gapTop * hdRatio, gapH * hdRatio, true);
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+
+                        hdCanvas.width = 0;
+                        hdCanvas.height = 0;
+                    }
+
+                    // Bersihkan referensi page.cleanup() agar memori PDF.js langsung dilepas
+                    if (typeof page.cleanup === 'function') {
+                        page.cleanup();
+                    }
+                }
+
+                offCanvas.width = 0;
+                offCanvas.height = 0;
+
+                progressText.textContent = 'Menyusun soal, tabel, gambar, dan kunci jawaban stabilo kuning...';
+                progressPercent.textContent = '98%';
+                progressBar.style.width = '98%';
+
+                const extractedQuestions = parseQuestionsWithHighlightScores(allPageLines);
+
+                if (extractedQuestions.length === 0) {
+                    throw new Error('Tidak ditemukan pola soal pilihan ganda (1. ... A. B. C. D.) di dalam file PDF ini.');
+                }
+
+                allUploadedQuestions = extractedQuestions;
+                isPreviewVisible = false;
+
+                if (detectedCourseTitle) {
+                    document.getElementById('inputNamaMk').value = detectedCourseTitle;
+                }
+
+                updateExamSummaryBar();
+                renderQuestionPreviewTable();
+
+                const detectedKeysCount = extractedQuestions.filter(q => q.detectedFromHighlight).length;
+                uploadLabel.textContent = `File Berhasil Dimuat: ${file.name} (${extractedQuestions.length} Soal)`;
+                progressText.textContent = `Selesai! ${extractedQuestions.length} soal berhasil diekstrak (${detectedKeysCount} kunci stabilo kuning terdeteksi).`;
+                progressPercent.textContent = '100%';
+                progressBar.style.width = '100%';
+
+                setTimeout(() => {
+                    progressContainer.classList.add('hidden');
+                }, 2500);
+
+                showAlert(
+                    'PDF Berhasil Diproses',
+                    `Berhasil mengekstrak ${extractedQuestions.length} soal dari file "${file.name}".\n\nKunci jawaban stabilo kuning terdeteksi otomatis pada ${detectedKeysCount} soal.\n\nKlik "MULAI UJIAN SEKARANG" untuk mulai mengerjakan.`
+                );
+            } catch (err) {
+                console.error('Error parsing PDF:', err);
+                progressContainer.classList.add('hidden');
+                uploadLabel.textContent = 'Seret & Lepas file PDF ke sini, atau Klik untuk Memilih File (.pdf)';
+                showAlert('Gagal Membaca File PDF', `Terjadi kesalahan saat memproses PDF:\n${err.message}`);
+            }
+        }
+
+        // Helper memotong area gambar pada kanvas resolusi tinggi (PNG tajam) & menetralkan stabilo kuning
+        function cropCanvasRegion(sourceCanvas, startY, height, stripYellowHighlight = false) {
+            try {
+                const y = Math.max(0, Math.round(startY));
+                const h = Math.min(sourceCanvas.height - y, Math.round(height));
+                if (h < 30 || sourceCanvas.width <= 0) return null;
+                const tmpCanvas = document.createElement('canvas');
+                tmpCanvas.width = sourceCanvas.width;
+                tmpCanvas.height = h;
+                const tmpCtx = tmpCanvas.getContext('2d');
+                tmpCtx.imageSmoothingEnabled = false;
+                tmpCtx.fillStyle = '#ffffff';
+                tmpCtx.fillRect(0, 0, tmpCanvas.width, h);
+                tmpCtx.drawImage(sourceCanvas, 0, y, tmpCanvas.width, h, 0, 0, tmpCanvas.width, h);
+
+                if (stripYellowHighlight) {
+                    const imgData = tmpCtx.getImageData(0, 0, tmpCanvas.width, h);
+                    const px = imgData.data;
+                    for (let i = 0; i < px.length; i += 4) {
+                        if (isYellowPixel(px[i], px[i + 1], px[i + 2])) {
+                            px[i] = 255;
+                            px[i + 1] = 255;
+                            px[i + 2] = 255;
+                        }
+                    }
+                    tmpCtx.putImageData(imgData, 0, 0);
+                }
+
+                const dataUrl = tmpCanvas.toDataURL('image/png');
+                tmpCanvas.width = 0;
+                tmpCanvas.height = 0;
+                return dataUrl;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // Memecah grid gambar 2x2 pilihan (A, B, C, D) menjadi 4 kartu gambar terpisah beresolusi tajam & memotong label huruf A./B./C./D. di atasnya
+        function splitFourOptionImagesFromCanvas(sourceCanvas, startY, height, stripYellowHighlight = true) {
+            try {
+                const y0 = Math.max(0, Math.round(startY));
+                const h0 = Math.min(sourceCanvas.height - y0, Math.round(height));
+                if (h0 < 80 || sourceCanvas.width < 120) return null;
+
+                // Cari batas kiri-kanan konten tinta (bukan margin putih kosong) agar tiap grafik pas dan tidak terpotong
+                const fullCtx = sourceCanvas.getContext('2d');
+                const scanData = fullCtx.getImageData(0, y0, sourceCanvas.width, h0).data;
+                let minX = sourceCanvas.width, maxX = 0, minY = h0, maxY = 0;
+                for (let py = 0; py < h0; py += 2) {
+                    for (let px = 0; px < sourceCanvas.width; px += 2) {
+                        const idx = (py * sourceCanvas.width + px) * 4;
+                        const r = scanData[idx], g = scanData[idx + 1], b = scanData[idx + 2];
+                        if (r < 235 || g < 235 || b < 235) {
+                            if (px < minX) minX = px;
+                            if (px > maxX) maxX = px;
+                            if (py < minY) minY = py;
+                            if (py > maxY) maxY = py;
+                        }
+                    }
+                }
+                if (maxX <= minX || maxY <= minY) return null;
+
+                const pad = 8;
+                const boxX = Math.max(0, minX - pad);
+                const boxY = Math.max(0, y0 + minY - pad);
+                const boxW = Math.min(sourceCanvas.width - boxX, (maxX - minX) + pad * 2);
+                const boxH = Math.min(sourceCanvas.height - boxY, (maxY - minY) + pad * 2);
+
+                const halfW = Math.floor(boxW / 2);
+                const halfH = Math.floor(boxH / 2);
+                // Pangkas 15% bagian atas tiap kuadran agar huruf "A.", "B.", "C.", "D." bawaan PDF tidak dobel dengan label tombol kartu
+                const labelTrim = Math.floor(halfH * 0.15);
+
+                const regions = {
+                    A: [boxX, boxY + labelTrim, halfW - 4, halfH - labelTrim - 4],
+                    B: [boxX + halfW + 4, boxY + labelTrim, halfW - 4, halfH - labelTrim - 4],
+                    C: [boxX, boxY + halfH + labelTrim, halfW - 4, halfH - labelTrim - 4],
+                    D: [boxX + halfW + 4, boxY + halfH + labelTrim, halfW - 4, halfH - labelTrim - 4]
+                };
+
+                const result = {};
+                for (const [key, [rx, ry, rw, rh]] of Object.entries(regions)) {
+                    if (rw < 30 || rh < 30) return null;
+                    const c = document.createElement('canvas');
+                    c.width = rw;
+                    c.height = rh;
+                    const ctx = c.getContext('2d');
+                    ctx.imageSmoothingEnabled = false;
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, rw, rh);
+                    ctx.drawImage(sourceCanvas, rx, ry, rw, rh, 0, 0, rw, rh);
+
+                    if (stripYellowHighlight) {
+                        const imgData = ctx.getImageData(0, 0, rw, rh);
+                        const px = imgData.data;
+                        for (let i = 0; i < px.length; i += 4) {
+                            if (isYellowPixel(px[i], px[i + 1], px[i + 2])) {
+                                px[i] = 255;
+                                px[i + 1] = 255;
+                                px[i + 2] = 255;
+                            }
+                        }
+                        ctx.putImageData(imgData, 0, 0);
+                    }
+                    result[key] = c.toDataURL('image/png');
+                    c.width = 0;
+                    c.height = 0;
+                }
+                return result;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // Pindai stabilo kuning pada 4 kuadran gambar pilihan (A: kiri-atas, B: kanan-atas, C: kiri-bawah, D: kanan-bawah)
+        function detectQuadrantYellowInCanvas(ctx, width, height) {
+            try {
+                const halfW = Math.floor(width / 2);
+                const halfH = Math.floor(height / 2);
+                const quads = {
+                    A: [0, 0, halfW, halfH],
+                    B: [halfW, 0, halfW, halfH],
+                    C: [0, halfH, halfW, halfH],
+                    D: [halfW, halfH, halfW, halfH]
+                };
+                let bestKey = null;
+                let maxYellow = 0;
+                Object.entries(quads).forEach(([key, [qx, qy, qw, qh]]) => {
+                    if (qw <= 0 || qh <= 0) return;
+                    const data = ctx.getImageData(qx, qy, qw, qh).data;
+                    let yCount = 0;
+                    for (let py = 0; py < qh; py += 2) {
+                        for (let px = 0; px < qw; px += 2) {
+                            const idx = (py * qw + px) * 4;
+                            if (isYellowPixel(data[idx], data[idx + 1], data[idx + 2])) {
+                                yCount++;
+                            }
+                        }
+                    }
+                    if (yCount > maxYellow) {
+                        maxYellow = yCount;
+                        bestKey = key;
+                    }
+                });
+                return maxYellow >= 15 ? bestKey : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // Hitung skor warna kuning pada potongan teks opsi (termasuk jika 2 opsi berada di 1 baris PDF)
+        function computePartYellowScore(partText, lineObj) {
+            if (!lineObj) return 0;
+            if (lineObj.hasYellowAnnot) return 1.0;
+
+            const items = lineObj.items || [];
+            if (items.length === 0) return lineObj.maxYellowRatio || 0;
+
+            const cleanPart = partText.replace(/^[A-D]\.\s*/, '').trim().toLowerCase();
+            if (!cleanPart) return lineObj.maxYellowRatio || 0;
+
+            let bestScore = 0;
+            items.forEach(it => {
+                if (it.hasYellowAnnot) {
+                    bestScore = Math.max(bestScore, 1.0);
+                    return;
+                }
+                const itTxt = (it.text || '').trim().toLowerCase();
+                if (!itTxt) return;
+                if (cleanPart.includes(itTxt) || itTxt.includes(cleanPart.slice(0, 12))) {
+                    bestScore = Math.max(bestScore, it.yellowRatio || 0);
+                }
+            });
+
+            return bestScore > 0 ? bestScore : (lineObj.maxYellowRatio || 0);
+        }
+
+        // Potong HANYA area gambar/diagram milik soal ini (baik di antara baris soal maupun di atas soal pada halaman baru)
+        function extractVisualCropForQuestion(qObj) {
+            if (!qObj || !qObj.blocks || qObj.blocks.length === 0) return null;
+
+            const questionBlocks = qObj.blocks.filter(b => !b.isOptionArea && b.pageCanvas);
+            if (questionBlocks.length === 0) return null;
+
+            // 1. Cek celah vertikal besar (>= 45px) di antara dua baris teks pertanyaan pada halaman yang sama
+            //    (Di PDF, gambar/diagram berada di antara kalimat pengantar "90. Perhatikanlah diagram..." dan "Berdasarkan...")
+            for (let i = 0; i < questionBlocks.length - 1; i++) {
+                const currB = questionBlocks[i];
+                const nextB = questionBlocks[i + 1];
+                if (currB.pageNum === nextB.pageNum) {
+                    const gapStart = currB.canvasYMax + 6;
+                    const gapEnd = nextB.canvasYMin - 6;
+                    const gapHeight = gapEnd - gapStart;
+                    if (gapHeight >= 45) {
+                        const outCanvas = document.createElement('canvas');
+                        outCanvas.width = currB.pageCanvas.width;
+                        outCanvas.height = Math.round(gapHeight);
+                        const outCtx = outCanvas.getContext('2d');
+                        outCtx.fillStyle = '#ffffff';
+                        outCtx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+                        outCtx.drawImage(currB.pageCanvas, 0, Math.round(gapStart), outCanvas.width, outCanvas.height, 0, 0, outCanvas.width, outCanvas.height);
+                        try {
+                            return outCanvas.toDataURL('image/png');
+                        } catch (e) {
+                            return null;
+                        }
+                    }
+                }
+            }
+            return null;
+        }
+
+        // Rekonstruksi Tabel HTML Asli (<table>) dari koordinat X & Y item teks di PDF (Mendukung Tabel Statistika & Keputusan)
+        function buildHtmlTableFromPdfRows(tableRowLines) {
+            if (!tableRowLines || tableRowLines.length < 2) return '';
+
+            // Saring baris footer halaman ("Halaman X dari Y") agar tidak pernah masuk ke dalam sel tabel
+            const filteredTableLines = tableRowLines.filter(line => {
+                const combined = (line.items || []).map(it => it.text).join(' ').replace(/\s+/g, ' ').trim();
+                return !/^Halaman\s*\d+\s*dari\s*\d+$/i.test(combined);
+            });
+            if (filteredTableLines.length < 2) return '';
+
+            // 1. Kumpulkan semua item teks per baris dengan penggabungan kata yang berjarak horizontal dekat (< 11pt)
+            const rawRows = filteredTableLines.map(line => {
+                const sorted = [...(line.items || [])].sort((a, b) => a.x - b.x);
+                const mergedCells = [];
+                sorted.forEach(it => {
+                    const txt = (it.text || '').trim();
+                    if (!txt) return;
+                    const x1 = it.x;
+                    const x2 = it.x + (it.width || txt.length * 5);
+                    if (mergedCells.length > 0) {
+                        const prev = mergedCells[mergedCells.length - 1];
+                        // Jangan gabungkan header golongan darah (A, 0/O, B, AB) atau angka kolom terpisah
+                        const isSeparateHeaderToken = /^(?:0|O|B|AB|C\(=AB\)|-?\d+)$/i.test(txt) && /^(?:A|0|O|B|Y\\X|X\\Y|L|P)$/i.test(prev.text);
+                        if (!isSeparateHeaderToken && (x1 - prev.x2 < 11)) {
+                            prev.text += ' ' + txt;
+                            prev.x2 = Math.max(prev.x2, x2);
+                            prev.xCenter = (prev.x1 + prev.x2) / 2;
+                            return;
+                        }
+                    }
+                    mergedCells.push({
+                        text: txt,
+                        x1,
+                        x2,
+                        xCenter: (x1 + x2) / 2
+                    });
+                });
+                return mergedCells;
+            }).filter(r => r.length > 0);
+
+            if (rawRows.length < 2) return '';
+
+            // Cek kasus khusus tabel golongan darah (Soal No. 38 & No. 69) yang header atasnya tidak punya label kolom kiri
+            const isBloodTypeTable = rawRows.some(r => r.some(c => /^AB$|^C\(=AB\)$/i.test(c.text.trim()))) &&
+                                     rawRows.some(r => r.some(c => /^[LP]$/i.test(c.text.trim())));
+            if (isBloodTypeTable) {
+                // Pisahkan jika baris pertama di PDF menggabungkan header golongan darah (O A B C(=AB)) dan baris data L (L 123 103 35 15)
+                const normalizedRawRows = [];
+                rawRows.forEach(r => {
+                    const lIdx = r.findIndex(c => /^[LP]$/i.test(c.text.trim()));
+                    if (lIdx > 0) {
+                        normalizedRawRows.push(r.slice(0, lIdx));
+                        normalizedRawRows.push(r.slice(lIdx));
+                    } else {
+                        normalizedRawRows.push(r);
+                    }
+                });
+
+                const headerRow = normalizedRawRows[0];
+                const bodyRows = normalizedRawRows.slice(1);
+                // Jika header atas berisi 4 kolom (O, A, B, C(=AB)) sedangkan body berisi 5 kolom (L/P + 4 angka), sisipkan sel sudut kosong di kiri
+                const normalizedHeader = headerRow.map(c => c.text.trim());
+                if (bodyRows.length > 0 && bodyRows[0].length === normalizedHeader.length + 1) {
+                    normalizedHeader.unshift('');
+                }
+                let html = `<table class="w-full border-collapse text-xs sm:text-sm text-center border border-[#cbd5e1] rounded-md overflow-hidden">`;
+                html += `<thead><tr>`;
+                normalizedHeader.forEach(h => {
+                    html += `<th class="bg-[#1e3352] text-white font-bold border border-[#cbd5e1] px-3 py-2.5">${h ? formatMathHTML(h) : '&nbsp;'}</th>`;
+                });
+                html += `</tr></thead><tbody>`;
+                bodyRows.forEach((bRow, rIdx) => {
+                    const rowBg = rIdx % 2 === 0 ? 'bg-white' : 'bg-[#f4f7fb]';
+                    html += `<tr class="${rowBg}">`;
+                    bRow.forEach((c, cIdx) => {
+                        const cellStyle = cIdx === 0 ? 'font-bold text-[#1e3352]' : 'text-[#1e293b]';
+                        html += `<td class="${cellStyle} border border-[#cbd5e1] px-3 py-2">${formatMathHTML(c.text.trim())}</td>`;
+                    });
+                    html += `</tr>`;
+                });
+                html += `</tbody></table>`;
+                return html;
+            }
+
+            // =====================================================================
+            // TABEL KEPUTUSAN & STATISTIKA UNIVERSAL (Vertikal maupun Horizontal)
+            // =====================================================================
+            // Tentukan jumlah kolom maksimum dari semua baris tabel
+            let maxRow = rawRows[0];
+            rawRows.forEach(r => {
+                if (r.length > maxRow.length) maxRow = r;
+            });
+            const numCols = maxRow.length;
+            if (numCols < 2) return '';
+
+            const colCenters = maxRow.map(c => c.xCenter);
+            const findNearestCol = (xVal) => {
+                let bestIdx = 0;
+                let bestDist = Infinity;
+                colCenters.forEach((cx, idx) => {
+                    const d = Math.abs(xVal - cx);
+                    if (d < bestDist) {
+                        bestDist = d;
+                        bestIdx = idx;
+                    }
+                });
+                return bestIdx;
+            };
+
+            // Cek apakah tabel memiliki sub-header 2 tingkat (seperti "Alternatif Keputusan" + "Situasi Masa Depan")
+            const hasGroupedHeader = rawRows.length >= 3 && rawRows[0].some(c => /^(Alternatif\s+Keputusan|Situasi\s+Masa\s+Depan|Tingkat\s+Penjualan|Laju\s+Inflasi|Suku\s+Bunga\s+Pinjaman)/i.test(c.text.trim()));
+
+            if (hasGroupedHeader) {
+                let leftColTitle = 'Alternatif Keputusan';
+                let groupTitle = '';
+                const subHeaderCols = new Array(numCols - 1).fill('');
+
+                const isDataValRow = (cells) => cells.length >= 2 && cells.slice(1).some(c => /^(?:Rp\s*)?-?\d+(?:[.,]\d+)?(?:\s*juta)?$/i.test(c.text.trim()));
+                let firstDataIdx = rawRows.findIndex(r => isDataValRow(r));
+                if (firstDataIdx <= 0) firstDataIdx = 2;
+
+                const headerRows = rawRows.slice(0, firstDataIdx);
+                const dataRows = rawRows.slice(firstDataIdx);
+
+                headerRows.forEach(r => {
+                    r.forEach(cell => {
+                        const t = cell.text.trim();
+                        if (!t) return;
+                        if (/^Alternatif\s+Keputusan$/i.test(t)) {
+                            leftColTitle = t;
+                            return;
+                        }
+                        if (/^(Situasi\s+Masa\s+Depan|Tingkat\s+Penjualan|Laju\s+Inflasi|Suku\s+Bunga\s+Pinjaman)(?:\s*\(.*\))?$/i.test(t)) {
+                            groupTitle = t;
+                            return;
+                        }
+                        const colIdx = findNearestCol(cell.xCenter);
+                        if (colIdx >= 1) {
+                            const subIdx = colIdx - 1;
+                            subHeaderCols[subIdx] = subHeaderCols[subIdx] ? `${subHeaderCols[subIdx]} ${t}` : t;
+                        }
+                    });
+                });
+
+                let html = `<table class="w-full border-collapse text-xs sm:text-sm text-center border border-[#cbd5e1] rounded-md overflow-hidden">`;
+                html += `<thead><tr>`;
+                html += `<th rowspan="2" class="bg-[#1e3352] text-white font-bold border border-[#cbd5e1] px-4 py-3 align-middle">${escapeHTML(leftColTitle)}</th>`;
+                html += `<th colspan="${subHeaderCols.length}" class="bg-[#1e3352] text-white font-bold border border-[#cbd5e1] px-4 py-2.5">${escapeHTML(groupTitle || 'Kondisi')}</th>`;
+                html += `</tr><tr>`;
+                subHeaderCols.forEach(sh => {
+                    html += `<th class="bg-[#e6eef7] text-[#1e3352] font-bold border border-[#cbd5e1] px-4 py-2">${escapeHTML(sh)}</th>`;
+                });
+                html += `</tr></thead><tbody>`;
+
+                dataRows.forEach((rowCells, rIdx) => {
+                    const rowBg = rIdx % 2 === 0 ? 'bg-white' : 'bg-[#f4f7fb]';
+                    const mappedCols = new Array(numCols).fill('');
+                    if (rowCells.length === numCols) {
+                        rowCells.forEach((c, i) => { mappedCols[i] = c.text.trim(); });
+                    } else {
+                        rowCells.forEach(c => {
+                            const targetCol = Math.min(numCols - 1, findNearestCol(c.xCenter));
+                            mappedCols[targetCol] = mappedCols[targetCol] ? `${mappedCols[targetCol]} ${c.text.trim()}` : c.text.trim();
+                        });
+                    }
+                    html += `<tr class="${rowBg}">`;
+                    mappedCols.forEach((val, cIdx) => {
+                        const alignAndWeight = cIdx === 0 ? 'text-left font-bold text-[#1e3352]' : 'text-center text-[#1e293b]';
+                        html += `<td class="${alignAndWeight} border border-[#cbd5e1] px-4 py-2.5">${formatMathHTML(val)}</td>`;
+                    });
+                    html += `</tr>`;
+                });
+
+                html += `</tbody></table>`;
+                return html;
+            }
+
+            // Tabel Statistika Standar (Baris 0 = Header Kolom, Baris 1..N = Baris Data)
+            const mappedRows = rawRows.map((rowCells, rowIdx) => {
+                const cols = new Array(numCols).fill('');
+                if (rowCells.length === numCols) {
+                    rowCells.forEach((c, i) => { cols[i] = c.text.trim(); });
+                } else {
+                    rowCells.forEach(c => {
+                        const targetCol = Math.min(numCols - 1, findNearestCol(c.xCenter));
+                        cols[targetCol] = cols[targetCol] ? `${cols[targetCol]} ${c.text.trim()}` : c.text.trim();
+                    });
+                }
+                return cols;
+            });
+
+            // Gabungkan baris sambungan teks (seperti "(ons)" di bawah "Pertambahan berat") ke baris di atasnya
+            const consolidatedRows = [];
+            mappedRows.forEach(cols => {
+                const nonEmptyCount = cols.filter(Boolean).length;
+                if (consolidatedRows.length > 0 && nonEmptyCount === 1 && /^\(.*\)$/.test(cols[0])) {
+                    consolidatedRows[consolidatedRows.length - 1][0] += ' ' + cols[0];
+                } else {
+                    consolidatedRows.push(cols);
+                }
+            });
+
+            if (consolidatedRows.length < 2) return '';
+
+            let html = `<table class="w-full border-collapse text-xs sm:text-sm text-center border border-[#cbd5e1] rounded-md overflow-hidden">`;
+            html += `<thead><tr>`;
+            consolidatedRows[0].forEach(hCell => {
+                const renderedHeader = hCell ? formatMathHTML(hCell) : '&nbsp;';
+                html += `<th class="bg-[#1e3352] text-white font-bold border border-[#cbd5e1] px-3 py-2.5">${renderedHeader}</th>`;
+            });
+            html += `</tr></thead><tbody>`;
+
+            consolidatedRows.slice(1).forEach((dRow, rIdx) => {
+                const rowBg = rIdx % 2 === 0 ? 'bg-white' : 'bg-[#f4f7fb]';
+                html += `<tr class="${rowBg}">`;
+                dRow.forEach((val, cIdx) => {
+                    const cellStyle = cIdx === 0 ? 'font-bold text-[#1e3352]' : 'text-[#1e293b]';
+                    html += `<td class="${cellStyle} border border-[#cbd5e1] px-3 py-2">${formatMathHTML(val)}</td>`;
+                });
+                html += `</tr>`;
+            });
+
+            html += `</tbody></table>`;
+            return html;
+        }
+
+        // Parser soal pilihan ganda yang mempertahankan skor warna kuning tiap baris & merekonstruksi tabel HTML asli
+        function parseQuestionsWithHighlightScores(lineObjects) {
+            const expandedLines = [];
+
+            // 1. Bersihkan header/footer halaman dan pecah jika ada opsi di tengah kalimat/baris yang sama
+            lineObjects.forEach(obj => {
+                let l = obj.text.replace(/^\s+|\s+$/g, '').replace(/\s+/g, ' ').trim();
+                if (!l) return;
+
+                // Abaikan header/footer & catatan pembahas dokumen PDF (termasuk jika tanpa spasi seperti "Halaman 7dari 19")
+                if (/Halaman\s*\d+\s*dari\s*\d+/i.test(l)) return;
+                if (/Teori\s+Pembuatan\s+Keputusan\s*\|?\s*Halaman/i.test(l)) return;
+                if (/^Bank\s+Soal\s+UAS/i.test(l)) return;
+                if (/^Pengantar\s+Statistik$/i.test(l)) return;
+                if (/^KUMPULAN\s+SOAL\s+UAS/i.test(l)) return;
+                if (/^PENGANTAR\s+STATISTIK/i.test(l)) return;
+                if (/^Total\s*:\s*\d+\s+Soal/i.test(l)) return;
+                if (/^Soal\s+UAS\s*[-–]/i.test(l)) return;
+                if (/^SOAL\s+UAS\s*[-–]?/i.test(l)) return;
+                if (/^Kompilasi\s+Soal\s+Pilihan\s+Ganda/i.test(l)) return;
+                if (/^Kumpulan\s+Soal\s+Latihan/i.test(l)) return;
+                if (/^BAGIAN\s+\d+\s*:/i.test(l)) return;
+                if (/^(Catatan|Hasil\s+perhitungan|Opsi\s+[A-D]\s+tampaknya|Tidak\s+ada\s+opsi\s+A-D)/i.test(l)) return;
+
+                // Hapus footer halaman atau catatan pembahasan yang menempel di akhir baris
+                l = l.replace(/\s*Halaman\s*\d+\s*dari\s*\d+.*$/i, '').trim();
+                l = l.replace(/\s*(?:Catatan(?:\s+perhitungan)?|Hasil\s+perhitungan)\s*:.*$/i, '').trim();
+                if (!l) return;
+
+                // Normalisasi huruf Yunani Alpha/Beta yang mirip A/B pada beberapa PDF (Α. -> A., Β. -> B.)
+                l = l.replace(/^Α\./, 'A.').replace(/^Β\./, 'B.');
+
+                // Normalisasi kasus "1.Dalam" -> "1. Dalam" atau "A.meningkatkan" -> "A. meningkatkan"
+                l = l.replace(/^(\d+)\.(?=\S)/, '$1. ');
+                l = l.replace(/(^|\s)([A-D])\.(?=[a-z0-9\(\[\{])/g, '$1$2. ');
+
+                // Pecah HANYA jika label opsi A./B./C./D. berada di awal baris atau setelah akhir kalimat tanya (.... / ? / :) — JANGAN pecah frasa tengah kalimat seperti "metoda B. Dari..."
+                const splitInline = l.split(/(?:(?<=^)|(?<=\.{2,}\s)|(?<=\?\s)|(?<=:\s))(?=[A-D]\.(?:\s+\S|$))/g).filter(part => {
+                    return part.trim().length > 0;
+                });
+                const mergedSplitInline = [];
+                splitInline.forEach(part => {
+                    const trimmedPart = part.trim();
+                    if (/^[A-D]\.$/.test(trimmedPart) && mergedSplitInline.length > 0 && !/^[A-D]\./.test(mergedSplitInline[mergedSplitInline.length - 1])) {
+                        mergedSplitInline[mergedSplitInline.length - 1] += ' ' + trimmedPart;
+                    } else {
+                        mergedSplitInline.push(trimmedPart);
+                    }
+                });
+
+                mergedSplitInline.forEach((trimmedPart, pIdx) => {
+                    if (trimmedPart) {
+                        const partScore = computePartYellowScore(trimmedPart, obj);
+                        expandedLines.push({
+                            text: trimmedPart,
+                            items: obj.items || [],
+                            itemCount: obj.items ? obj.items.length : 1,
+                            yellowScore: partScore,
+                            pageNum: obj.pageNum,
+                            preCroppedDiagramUrl: pIdx === 0 ? obj.preCroppedDiagramUrl : null,
+                            preCroppedTopPageUrl: pIdx === 0 ? obj.preCroppedTopPageUrl : null,
+                            preCroppedOptionImages: pIdx === 0 ? obj.preCroppedOptionImages : null,
+                            topPageOptionImages: pIdx === 0 ? obj.topPageOptionImages : null,
+                            topPageQuadrantYellow: pIdx === 0 ? (obj.topPageQuadrantYellow || null) : null
+                        });
+                    }
+                });
+            });
+
+            // 2. Kelompokkan baris menjadi struktur Soal -> Pertanyaan Atas + Tabel HTML Asli + Pertanyaan Bawah + Opsi A, B, C, D
+            const questions = [];
+            let currentQ = null;
+            let currentSection = 'question'; // 'question' | 'A' | 'B' | 'C' | 'D'
+            let expectedNextNum = 1;
+            let numberedOptionsActive = false;
+            let expectedNumberedOption = 1;
+
+            const finalizeCurrentQuestion = () => {
+                if (!currentQ) return;
+                const combinedQ = [currentQ.questionTop, currentQ.questionBottom].filter(Boolean).join('\n');
+                const hasOptionImages = Boolean(currentQ.optionImages && currentQ.optionImages.A);
+                const hasAnyOptionTable = ['A', 'B', 'C', 'D'].some(letter => currentQ.optionTableLines[letter].length > 0);
+                const hasAnyTextOption = Boolean(currentQ.options.A || currentQ.options.B || currentQ.options.C || currentQ.options.D || hasAnyOptionTable);
+                const hasGraphicOptions = hasOptionImages || Boolean(currentQ.hasGraphicHistogramOptions) ||
+                    (Boolean(currentQ.topPageDiagramUrl) && !hasAnyTextOption);
+
+                if (combinedQ) {
+                    const letters = ['A', 'B', 'C', 'D'];
+                    let bestLetter = currentQ.topPageQuadrantYellow || 'A';
+                    let maxScore = currentQ.topPageQuadrantYellow ? 0.95 : -1;
+
+                    if (!currentQ.topPageQuadrantYellow) {
+                        letters.forEach(letKey => {
+                            const avgScore = currentQ.yellowSamples[letKey] > 0
+                                ? currentQ.yellowTotals[letKey] / currentQ.yellowSamples[letKey]
+                                : 0;
+                            const finalOptYellow = Math.max(avgScore, currentQ.yellowMax[letKey] * 0.85);
+                            if (finalOptYellow > maxScore) {
+                                maxScore = finalOptYellow;
+                                bestLetter = letKey;
+                            }
+                        });
+                    }
+
+                    const isDetected = maxScore >= 0.12;
+                    const reconstructedTableHtml = buildHtmlTableFromPdfRows(currentQ.tableRowLines);
+                    const optionTablesHtml = {};
+                    ['A', 'B', 'C', 'D'].forEach(letKey => {
+                        if (currentQ.optionTableLines[letKey] && currentQ.optionTableLines[letKey].length >= 2) {
+                            optionTablesHtml[letKey] = buildHtmlTableFromPdfRows(currentQ.optionTableLines[letKey]);
+                        }
+                    });
+                    const optionKeys = hasGraphicOptions || hasOptionImages
+                        ? letters
+                        : letters.filter(letter => currentQ.options[letter] || optionTablesHtml[letter]);
+
+                    // Pulihkan opsi pecahan vertikal yang tersebar akibat tata letak kolom PDF (misal No. 41, 53, 71, 83)
+                    const allFracTokens = [];
+                    ['A', 'B', 'C', 'D'].forEach(letKey => {
+                        const rawOpt = (currentQ.options[letKey] || '').trim();
+                        const tokens = rawOpt.split(/\s+/).filter(Boolean);
+                        if (tokens.length > 1 && tokens.every(t => /^\d+\/\d+$|^[a-zA-Z0-9\-]+\/[a-zA-Z0-9\-]+$/.test(t))) {
+                            allFracTokens.push(...tokens);
+                            currentQ.options[letKey] = '';
+                        }
+                    });
+                    if (allFracTokens.length > 0) {
+                        let fIdx = 0;
+                        ['A', 'B', 'C', 'D'].forEach(letKey => {
+                            if (!currentQ.options[letKey].trim() && fIdx < allFracTokens.length) {
+                                currentQ.options[letKey] = allFracTokens[fIdx++];
+                            }
+                        });
+                    }
+
+                    // Jika opsi sudah dipecah menjadi 4 kartu gambar terpisah (optionImages), jangan tampilkan gambar gabungan lagi
+                    const visualCropDataUrl = hasOptionImages ? null : (currentQ.topPageDiagramUrl || currentQ.preCroppedDiagramUrl || null);
+                    // Bersihkan footer halaman atau catatan pembahasan yang mungkin terbawa di akhir opsi D
+                    const cleanOptD = cleanParagraph(currentQ.options.D || '-')
+                        .replace(/\s*Halaman\s*\d+\s*dari\s*\d+.*$/i, '')
+                        .replace(/\s*(?:Catatan(?:\s+perhitungan)?|Hasil\s+perhitungan)\s*:.*$/i, '')
+                        .trim();
+
+                    const isGraphicOptsFinal = hasGraphicOptions ||
+                        (Boolean(visualCropDataUrl) && /^(Frekuensi|[\d,\s\-]+)$/i.test(currentQ.options.A || ''));
+
+                    questions.push({
+                        num: currentQ.num,
+                        question: cleanQuestionText(combinedQ),
+                        questionTop: cleanQuestionText(currentQ.questionTop || ''),
+                        questionBottom: cleanQuestionText(currentQ.questionBottom || ''),
+                        tableHtml: reconstructedTableHtml,
+                        optionTablesHtml,
+                        optionKeys,
+                        optionImages: hasOptionImages ? currentQ.optionImages : null,
+                        imageDataUrl: visualCropDataUrl,
+                        options: {
+                            A: isGraphicOptsFinal ? 'Grafik A' : cleanParagraph(currentQ.options.A || '-'),
+                            B: isGraphicOptsFinal ? 'Grafik B' : cleanParagraph(currentQ.options.B || '-'),
+                            C: isGraphicOptsFinal ? 'Grafik C' : cleanParagraph(currentQ.options.C || '-'),
+                            D: isGraphicOptsFinal ? 'Grafik D' : (cleanOptD || '-')
+                        },
+                        answer: isDetected ? bestLetter : (optionKeys.length > 0 ? 'B' : null),
+                        detectedFromHighlight: isDetected,
+                        highlightConfidence: Math.round(maxScore * 100)
+                    });
+                }
+            };
+
+            expandedLines.forEach(item => {
+                const txt = item.text;
+
+                // Jika di puncak halaman baru terdapat gambar 4 opsi grafik (seperti grafik A-D di atas No. 5), tempelkan ke soal aktif!
+                if ((item.topPageOptionImages || item.preCroppedTopPageUrl) && currentQ && !currentQ.options.A) {
+                    if (item.topPageOptionImages) {
+                        currentQ.optionImages = item.topPageOptionImages;
+                    } else {
+                        currentQ.topPageDiagramUrl = item.preCroppedTopPageUrl;
+                    }
+                    if (item.topPageQuadrantYellow) {
+                        currentQ.topPageQuadrantYellow = item.topPageQuadrantYellow;
+                    }
+                    if (!currentQ.questionBottom) {
+                        currentQ.questionBottom = 'Histogram untuk interval kelas 19,5–29,5 dan 29,5–39,5 adalah ....';
+                    }
+                }
+
+                // Cek apakah awal nomor soal baru (termasuk jika nomor soal berdiri sendiri di satu baris)
+                const dottedQStartMatch = txt.match(/^(\d{1,3})\.(?:\s*(.*))?$/);
+                const bareQNumberMatch = txt.match(/^(\d{1,3})$/);
+                const completedOptionCount = currentQ
+                    ? ['A', 'B', 'C', 'D'].filter(letter => currentQ.options[letter].trim() || currentQ.optionTableLines[letter].length > 0).length
+                    : 0;
+                const qStartMatch = dottedQStartMatch || (
+                    bareQNumberMatch &&
+                    parseInt(bareQNumberMatch[1], 10) === expectedNextNum &&
+                    completedOptionCount >= 3
+                        ? bareQNumberMatch
+                        : null
+                );
+                if (qStartMatch) {
+                    const parsedNum = parseInt(qStartMatch[1], 10);
+                    const restText = (qStartMatch[2] || '').trim();
+                    const isPlausibleNumber = parsedNum >= expectedNextNum && parsedNum <= expectedNextNum + 5;
+
+                    if (isPlausibleNumber) {
+                        finalizeCurrentQuestion();
+
+                        currentQ = {
+                            num: parsedNum,
+                            questionTop: restText,
+                            questionBottom: '',
+                            inVisualTable: false,
+                            hasGraphicHistogramOptions: false,
+                            tableRowLines: [],
+                            optionTableLines: { A: [], B: [], C: [], D: [] },
+                            optionImages: null,
+                            preCroppedDiagramUrl: item.preCroppedDiagramUrl || null,
+                            topPageDiagramUrl: null,
+                            topPageQuadrantYellow: null,
+                            options: { A: '', B: '', C: '', D: '' },
+                            yellowTotals: { A: 0, B: 0, C: 0, D: 0 },
+                            yellowSamples: { A: 0, B: 0, C: 0, D: 0 },
+                            yellowMax: { A: 0, B: 0, C: 0, D: 0 }
+                        };
+                        expectedNextNum = parsedNum + 1;
+                        numberedOptionsActive = false;
+                        expectedNumberedOption = 1;
+                        currentSection = 'question';
+                        return;
+                    }
+                }
+
+                if (!currentQ) return;
+
+                // Opsi bernomor seperti "1) ...", "2) ..." pada beberapa PDF dipetakan ke tombol A, B, C, D.
+                const numberedOptionMatch = txt.match(/^[.\s]*([1-4])\s*\)\s*(.*)$/);
+                if (numberedOptionMatch && (currentSection === 'question' || numberedOptionsActive)) {
+                    const optionNumber = parseInt(numberedOptionMatch[1], 10);
+                    const startsNumberedOptions = optionNumber === 1 &&
+                        currentQ.questionTop.trim().length > 0 &&
+                        /(?:\.{2,}|[?:])\s*$/.test(currentQ.questionTop);
+                    const continuesNumberedOptions = numberedOptionsActive && optionNumber === expectedNumberedOption;
+
+                    if (startsNumberedOptions || continuesNumberedOptions) {
+                        const letter = String.fromCharCode(64 + optionNumber);
+                        const optionText = (numberedOptionMatch[2] || '').trim();
+                        numberedOptionsActive = true;
+                        expectedNumberedOption = optionNumber + 1;
+                        currentSection = letter;
+                        if (optionText) {
+                            currentQ.options[letter] += (currentQ.options[letter] ? ' ' : '') + `${optionNumber}) ${optionText}`;
+                        }
+                        currentQ.yellowTotals[letter] += item.yellowScore;
+                        currentQ.yellowSamples[letter] += 1;
+                        if (item.yellowScore > currentQ.yellowMax[letter]) {
+                            currentQ.yellowMax[letter] = item.yellowScore;
+                        }
+                        return;
+                    }
+                }
+
+                // Cek apakah awal opsi A., B., C., atau D.
+                const dottedOptMatch = txt.match(/^([A-D])\.(?:\s*(.*))?$/);
+                const promptText = [currentQ.questionTop, currentQ.questionBottom].filter(Boolean).join(' ').trim();
+                const undottedOptMatch = currentSection === 'question' &&
+                    /(?:\.{2,}|[?:])\s*$/.test(promptText)
+                        ? txt.match(/^([A-D])\s+(.+)$/)
+                        : null;
+                const optMatch = dottedOptMatch || undottedOptMatch;
+                if (optMatch) {
+                    numberedOptionsActive = false;
+                    const letter = optMatch[1];
+                    const optText = (optMatch[2] || '').trim();
+                    currentSection = letter;
+                    currentQ.inVisualTable = false;
+
+                    if (optText) {
+                        currentQ.options[letter] += (currentQ.options[letter] ? ' ' : '') + optText;
+                    }
+                    currentQ.yellowTotals[letter] += item.yellowScore;
+                    currentQ.yellowSamples[letter] += 1;
+                    if (item.yellowScore > currentQ.yellowMax[letter]) {
+                        currentQ.yellowMax[letter] = item.yellowScore;
+                    }
+                    return;
+                }
+
+                // Tangkap baris "Histogram untuk interval kelas..." beserta gambar grafik A-D
+                if (/^Histogram\s+untuk\s+interval\s+kelas/i.test(txt)) {
+                    if (!currentQ.questionTop && questions.length > 0 && !questions[questions.length - 1].imageDataUrl && !questions[questions.length - 1].optionImages) {
+                        const prevQ = questions[questions.length - 1];
+                        prevQ.questionBottom = txt;
+                        if (item.preCroppedOptionImages) {
+                            prevQ.optionImages = item.preCroppedOptionImages;
+                            prevQ.imageDataUrl = null;
+                        } else if (item.preCroppedDiagramUrl) {
+                            prevQ.imageDataUrl = item.preCroppedDiagramUrl;
+                        }
+                        prevQ.options = { A: 'Grafik A', B: 'Grafik B', C: 'Grafik C', D: 'Grafik D' };
+                        return;
+                    }
+                    currentSection = 'question';
+                    currentQ.inVisualTable = false;
+                    currentQ.hasGraphicHistogramOptions = true;
+                    if (item.preCroppedOptionImages) {
+                        currentQ.optionImages = item.preCroppedOptionImages;
+                    } else if (item.preCroppedDiagramUrl) {
+                        currentQ.preCroppedDiagramUrl = item.preCroppedDiagramUrl;
+                    }
+                    currentQ.questionBottom += (currentQ.questionBottom ? ' ' : '') + txt;
+                    return;
+                }
+
+                if (currentSection === 'question') {
+                    // Deteksi awal area tabel (mendukung tabel Teori Keputusan & seluruh tabel Statistika)
+                    const normTxtForTable = txt.replace(/[\u{1D400}-\u{1D7FF}]/gu, ch => {
+                        const cp = ch.codePointAt(0);
+                        if (cp >= 0x1D434 && cp <= 0x1D44D) return String.fromCharCode(65 + (cp - 0x1D434));
+                        if (cp >= 0x1D44E && cp <= 0x1D467) return String.fromCharCode(97 + (cp - 0x1D44E));
+                        if (cp >= 0x1D400 && cp <= 0x1D419) return String.fromCharCode(65 + (cp - 0x1D400));
+                        if (cp >= 0x1D41A && cp <= 0x1D433) return String.fromCharCode(97 + (cp - 0x1D41A));
+                        return ch;
+                    }).replace(/\u0304/g, '');
+
+                    const isTableStartLine = (
+                        /^(?:Alternatif\s+Keputusan|Situasi\s+Masa\s+Depan|Tingkat\s+Penjualan|Laju\s+Inflasi|Suku\s+Bunga\s+Pinjaman)\b/i.test(normTxtForTable) ||
+                        (/^Strategi\b/i.test(normTxtForTable) && /Perusahaan\s+(?:B|Byd)\b/i.test(normTxtForTable)) ||
+                        (/^Strategi$/i.test(normTxtForTable) && item.itemCount >= 1) ||
+                        /^Perusahaan\s+(?:B|Byd)$/i.test(normTxtForTable) ||
+                        // Header tabel Statistika (termasuk baris header dengan kolom pertama kosong seperti "X̄  s²"):
+                        /^i\s+\d/i.test(normTxtForTable) ||
+                        /^Kelas\s+interval\b/i.test(normTxtForTable) ||
+                        /^Interval\s+Frekuensi\b/i.test(normTxtForTable) ||
+                        /^Skor\s+Nilai\b/i.test(normTxtForTable) ||
+                        /^Gaji\s*\(/i.test(normTxtForTable) ||
+                        /^Kelinci\s+\d/i.test(normTxtForTable) ||
+                        /^(?:X|Y)\s+(?:-?\d+|s\s*2|s²)/i.test(normTxtForTable) ||
+                        /^[XY]\s*\\\s*[XY]\b/i.test(normTxtForTable) ||
+                        /^(?:A|O|0)\s+(?:O|0|A)\s+B\s+(?:AB|C\s*\(\s*=\s*AB\s*\))/i.test(normTxtForTable)
+                    );
+
+                    // Deteksi kalimat tanya penutup setelah tabel atau gambar/diagram
+                    const isPostVisualPrompt = /^(Pernyataan|Berdasarkan|Histogram\s+untuk|Jika\s+perusahaan|Jika\s+Y\s*=|Diketahui\s+koefisien|Tentukan|Hitunglah|Manakah|Maka\s+|Persentase\s+gaji|Seorang\s+dipilih|Kovariansi\s*\(|Dengan\s+anggapan|maka\s+(?:mean|yang\s+mendapat|var\())/i.test(txt);
+
+                    if (isTableStartLine && !currentQ.inVisualTable) {
+                        currentQ.inVisualTable = true;
+                        currentQ.tableRowLines.push(item);
+                        return;
+                    }
+
+                    if (currentQ.inVisualTable) {
+                        if (isPostVisualPrompt) {
+                            currentQ.inVisualTable = false;
+                            currentQ.questionBottom += (currentQ.questionBottom ? ' ' : '') + txt;
+                        } else {
+                            currentQ.tableRowLines.push(item);
+                        }
+                        return;
+                    }
+
+                    // Jika soal memuat diagram/gambar dan muncul kalimat tanya penutup setelah jeda gambar, pisahkan ke questionBottom
+                    if (/(diagram|gambar|grafik|histogram|pohon|bagan|skema|kurva)/i.test(currentQ.questionTop) && isPostVisualPrompt && !currentQ.questionBottom) {
+                        currentQ.questionBottom = txt;
+                        return;
+                    }
+
+                    // Abaikan teks label cabang diagram pohon yang terbaca berantakan jika soal memiliki diagram pohon
+                    if (/diagram\s+pohon/i.test(currentQ.questionTop) && /^(Diskon\s+Harga|Hadiah|Penjualan\s+(Naik|Tetap)|Rp\s+\d+\s+Juta)$/i.test(txt)) {
+                        return;
+                    }
+
+                    if (currentQ.questionBottom) {
+                        currentQ.questionBottom += ' ' + txt;
+                    } else if (/^(?:[•\-*]|\d{1,2}\.\s+\S|Laki-laki\s*:|Perempuan\s*:|Jika\s+p\s*1\s*=|Jika\s+P\s*\(\s*X\s*=|a\s+sama\s+dengan\b|x\u0304\s*=|Maka\s+S\s*p|[A-C]\s*=\s*kejadian\b|maka\s*\(\s*A\s*[∩n])/i.test(txt)) {
+                        currentQ.questionTop += (currentQ.questionTop ? '\n' : '') + txt;
+                    } else if (/(?:^|\n)\s*\d{1,2}\.\s+\S[^\n]*$/.test(currentQ.questionTop)) {
+                        currentQ.questionTop += (currentQ.questionTop ? '\n' : '') + txt;
+                    } else {
+                        currentQ.questionTop += (currentQ.questionTop ? ' ' : '') + txt;
+                    }
+                } else if (['A', 'B', 'C', 'D'].includes(currentSection)) {
+                    // Deteksi jika di dalam opsi C/D terdapat tabel mini (misal Soal No. 14 Statistika)
+                    if (item.itemCount >= 3 && /^(?:X|f\(x\)|g\(x\))\b/i.test(txt)) {
+                        currentQ.optionTableLines[currentSection].push(item);
+                    } else if (currentQ.optionTableLines[currentSection].length > 0 && item.itemCount >= 2) {
+                        currentQ.optionTableLines[currentSection].push(item);
+                    } else {
+                        currentQ.options[currentSection] += (currentQ.options[currentSection] ? ' ' : '') + txt;
+                    }
+                    currentQ.yellowTotals[currentSection] += item.yellowScore;
+                    currentQ.yellowSamples[currentSection] += 1;
+                    if (item.yellowScore > currentQ.yellowMax[currentSection]) {
+                        currentQ.yellowMax[currentSection] = item.yellowScore;
+                    }
+                }
+            });
+
+            finalizeCurrentQuestion();
+            return questions;
+        }
+
+        function cleanParagraph(text) {
+            return text
+                .replace(/-\s+/g, '')
+                .replace(/\s{2,}/g, ' ')
+                .trim();
+        }
+
+        function cleanQuestionText(text) {
+            return text
+                .split(/\r?\n/)
+                .map(line => line.replace(/-\s+/g, '').replace(/\s+/g, ' ').trim())
+                .filter(Boolean)
+                .join('\n');
+        }
+
+        // =========================================================================
+        // 6. RINGKASAN JUMLAH SOAL & PRATINJAU OPSIONAL (HALAMAN 1)
+        // =========================================================================
+        function togglePreviewVisibility() {
+            isPreviewVisible = !isPreviewVisible;
+            renderQuestionPreviewTable();
+        }
+
+        function updateExamSummaryBar() {
+            const bar = document.getElementById('examSummaryBar');
+            const countText = document.getElementById('activeExamCountText');
+            const total = allUploadedQuestions.length;
+
+            if (total === 0) {
+                bar.classList.add('hidden');
+                return;
+            }
+
+            bar.classList.remove('hidden');
+            countText.textContent = total;
+        }
+
+        function updateSingleQuestionKey(index, newKey) {
+            if (allUploadedQuestions[index] && getQuestionOptionKeys(allUploadedQuestions[index]).includes(newKey)) {
+                allUploadedQuestions[index].answer = newKey;
+            }
+        }
+
+        function getQuestionOptionKeys(question) {
+            return Array.isArray(question.optionKeys) && question.optionKeys.length > 0
+                ? question.optionKeys
+                : ['A', 'B', 'C', 'D'];
+        }
+
+        function deleteQuestionItem(index) {
+            allUploadedQuestions.splice(index, 1);
+            updateExamSummaryBar();
+            renderQuestionPreviewTable();
+        }
+
+        function clearAllQuestions() {
+            showConfirm('Hapus Semua Soal', 'Apakah Anda yakin ingin menghapus seluruh daftar soal yang sudah dimuat?', () => {
+                allUploadedQuestions = [];
+                examQuestions = [];
+                isPreviewVisible = false;
+                document.getElementById('pdfUploadLabel').textContent = 'Seret & Lepas file PDF ke sini, atau Klik untuk Memilih File (.pdf)';
+                updateExamSummaryBar();
+                renderQuestionPreviewTable();
+            });
+        }
+
+        function renderQuestionPreviewTable() {
+            const container = document.getElementById('questionPreviewContainer');
+            const badge = document.getElementById('uploadedCountBadge');
+            const highlightBadge = document.getElementById('highlightSummaryBadge');
+            const btnClear = document.getElementById('btnClearQuestions');
+            const btnToggle = document.getElementById('btnTogglePreview');
+
+            badge.textContent = allUploadedQuestions.length;
+
+            if (allUploadedQuestions.length === 0) {
+                btnClear.classList.add('hidden');
+                btnToggle.classList.add('hidden');
+                highlightBadge.classList.add('hidden');
+                container.innerHTML = `
+                    <div class="text-center py-8 text-gray-500 text-sm">
+                        Belum ada soal yang dimuat. Silakan unggah file <strong>.pdf</strong> soal Anda pada area di atas atau klik <strong>"+ Muat Soal Demo UT"</strong>.
+                    </div>
+                `;
+                return;
+            }
+
+            btnClear.classList.remove('hidden');
+            btnToggle.classList.remove('hidden');
+            btnToggle.textContent = isPreviewVisible ? 'Sembunyikan Daftar Kunci' : 'Edit / Cek Kunci Jawaban';
+
+            const highlightedTotal = allUploadedQuestions.filter(q => q.detectedFromHighlight).length;
+            highlightBadge.textContent = `${highlightedTotal} Kunci Stabilo Kuning Terdeteksi`;
+            highlightBadge.classList.remove('hidden');
+
+            // Secara default tersembunyi agar tampilan bersih dan tidak membocorkan kunci sebelum ujian
+            if (!isPreviewVisible) {
+                container.innerHTML = `
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <div class="text-xs sm:text-sm text-emerald-950">
+                            <strong>Siap Ujian!</strong> Ditemukan <strong>${allUploadedQuestions.length} soal</strong> dengan <strong>${highlightedTotal} kunci jawaban stabilo kuning</strong>. Daftar kunci disembunyikan otomatis agar simulasi ujian objektif.
+                        </div>
+                        <button onclick="togglePreviewVisibility()" class="shrink-0 text-xs font-bold text-[#004a99] underline hover:text-blue-800">
+                            Tampilkan / Koreksi Kunci Jawaban
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = `
+                <div class="overflow-x-auto max-h-96 overflow-y-auto border border-gray-200 rounded-lg">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead class="bg-slate-100 text-[#003366] sticky top-0 border-b border-gray-200 z-10">
+                            <tr>
+                                <th class="py-2.5 px-3 w-12 text-center">No</th>
+                                <th class="py-2.5 px-3">Pertanyaan & Pilihan Jawaban (Highlight Kuning = Kunci)</th>
+                                <th class="py-2.5 px-3 w-36 text-center">Kunci PDF</th>
+                                <th class="py-2.5 px-3 w-16 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200">
+            `;
+
+            allUploadedQuestions.forEach((item, idx) => {
+                const sourceTag = item.detectedFromHighlight
+                    ? `<span class="block text-[10px] font-bold text-amber-800 bg-yellow-200 border border-yellow-400 rounded px-1.5 py-0.5 mt-1">Stabilo Kuning</span>`
+                    : `<span class="block text-[10px] text-gray-500 mt-1">Manual / Default</span>`;
+
+                const renderOptRow = (letKey) => {
+                    const isKey = item.answer === letKey;
+                    const bgClass = isKey ? 'bg-yellow-200/80 font-bold text-gray-900 px-1.5 py-0.5 rounded' : 'text-gray-600';
+                    return `<div class="${bgClass}"><strong>${letKey}.</strong> ${escapeHTML(item.options[letKey])}</div>`;
+                };
+                const optionKeys = getQuestionOptionKeys(item);
+
+                html += `
+                    <tr class="hover:bg-blue-50/30">
+                        <td class="py-2.5 px-3 text-center font-bold text-gray-700 align-top">${idx + 1}</td>
+                        <td class="py-2.5 px-3 align-top">
+                            <div class="font-medium text-gray-900 mb-1.5 whitespace-pre-line">${escapeHTML(item.questionTop || item.question)}</div>
+                            ${item.tableHtml ? `<div class="my-2 overflow-x-auto">${item.tableHtml}</div>` : ''}
+                            ${item.imageDataUrl ? `<img src="${item.imageDataUrl}" alt="Visual Soal ${idx + 1}" class="max-h-44 w-auto rounded border border-gray-300 mb-2">` : ''}
+                            ${item.questionBottom ? `<div class="font-medium text-gray-900 mb-1.5 whitespace-pre-line">${escapeHTML(item.questionBottom)}</div>` : ''}
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                                ${optionKeys.map(renderOptRow).join('')}
+                            </div>
+                        </td>
+                        <td class="py-2.5 px-3 text-center align-top">
+                            <select onchange="updateSingleQuestionKey(${idx}, this.value); renderQuestionPreviewTable();" class="bg-emerald-50 text-emerald-900 font-bold px-2.5 py-1 rounded border border-emerald-300 text-xs focus:outline-none focus:border-[#2880c8]">
+                                ${optionKeys.map(letter => `<option value="${letter}" ${item.answer === letter ? 'selected' : ''}>${letter}</option>`).join('')}
+                            </select>
+                            ${sourceTag}
+                        </td>
+                        <td class="py-2.5 px-3 text-center align-top">
+                            <button onclick="deleteQuestionItem(${idx})" class="text-red-600 hover:text-red-800 font-bold text-xs px-2 py-1 rounded hover:bg-red-50">
+                                Hapus
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `</tbody></table></div>`;
+            container.innerHTML = html;
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Format simbol matematika (Sigma ∑, variabel miring X_i Y_i, subscript H_0/x_1, superscript s^2) menjadi HTML rapi
+        function formatMathHTML(rawText) {
+            if (!rawText) return '';
+            // 1. Konversi Private Use Area font Symbol PDF (\uF0xx) & huruf Unicode Mathematical Italic/Bold ke simbol standar
+            let inputText = String(rawText);
+            const compactMathFraction = inputText.trim().match(/^([\u{1D434}-\u{1D467}])([\u{1D434}-\u{1D467}])(?:\s*([−-])\s*([\u{1D434}-\u{1D467}]))?$/u);
+            if (compactMathFraction) {
+                const toAsciiLetter = ch => {
+                    const cp = ch.codePointAt(0);
+                    return String.fromCharCode(cp >= 0x1D44E ? cp - 0x1D44E + 97 : cp - 0x1D434 + 65);
+                };
+                const denominator = toAsciiLetter(compactMathFraction[1]);
+                const numerator = toAsciiLetter(compactMathFraction[2]) +
+                    (compactMathFraction[3] ? `-${toAsciiLetter(compactMathFraction[4])}` : '');
+                inputText = compactMathFraction[3] ? `(${numerator})/${denominator}` : `${numerator}/${denominator}`;
+            }
+            const symbolPuaMap = {
+                '\uF06D': 'μ', '\uF073': 'σ', '\uF053': '∑', '\uF061': 'α',
+                '\uF063': 'χ', '\uF0A3': '≤', '\uF0B3': '≥', '\uF0B9': '≠',
+                '\uF0C7': '∩', '\uF0C8': '∪', '\uF0B1': '±', '\uF0D6': '√',
+                '\uF0A5': '∞', '\uF062': 'β', '\uF06C': 'λ', '\uF072': 'ρ'
+            };
+            let normalized = inputText
+                .replace(/[\uF000-\uF0FF]/g, ch => symbolPuaMap[ch] || '')
+                .replace(/[\u{1D400}-\u{1D7FF}]/gu, ch => {
+                    const cp = ch.codePointAt(0);
+                    if (cp >= 0x1D434 && cp <= 0x1D44D) return String.fromCharCode(65 + (cp - 0x1D434)); // Italic A-Z
+                    if (cp >= 0x1D44E && cp <= 0x1D467) return String.fromCharCode(97 + (cp - 0x1D44E)); // Italic a-z
+                    if (cp >= 0x1D400 && cp <= 0x1D419) return String.fromCharCode(65 + (cp - 0x1D400)); // Bold A-Z
+                    if (cp >= 0x1D41A && cp <= 0x1D433) return String.fromCharCode(97 + (cp - 0x1D41A)); // Bold a-z
+                    return ch;
+                });
+
+            // 2. Pulihkan simbol μ (mu) yang hilang pada PDF karena glyph font Symbol tidak memiliki pemetaan teks
+            normalized = normalized
+                .replace(/\bmean\s+dan\s+variansi\b/gi, 'mean μ dan variansi')
+                .replace(/\bmean\s+dan\s+σ/gi, 'mean μ dan σ')
+                .replace(/\buntuk\s+(?:yang\s+lebar|adalah|ialah)\b/gi, m => m.replace(/^untuk\s+/i, 'untuk μ '))
+                .replace(/\binterval\s+2\s+kepercayaan/gi, 'interval kepercayaan')
+                .replace(/untuk\s+(?:μ\s+|σ\s+)?nilai\s+statistik[\s\S]*?sama\s+dengan(?:\s*\.\.\.\.\s*1\s*[\-−]\s*(?:α|\uF061)\s*\/\s*2)?/gi, 'untuk σ nilai statistik \\chi_stat sama dengan ....')
+                .replace(/\bberbeda\s+dengan\s+dengan\b/gi, 'berbeda dengan μ dengan')
+                .replace(/\bdan\s+yang\s+benar\s+adalah\b/gi, 'dan μ yang benar adalah')
+                .replace(/Jika\s+P\s*\(\s*X\s*=\s*1\s*\)[\s\S]*?P\s*\(\s*X\s*=\s*x\s*\)/i, 'Jika P(X = 1) = a/2, P(X = 2) = a/2, P(X = 3) = a/8, P(X = 4) = a/8 dan P(X = x)');
+
+            // 3. Beri spasi rapi di sekitar tanda '=' dan jika rumus menempel langsung dengan kata berikutnya
+            normalized = normalized
+                .replace(/^([mn])\s*([rn])$/, '$2/$1')
+                .replace(/^([mn])\s*([a-zA-Z0-9]+\s*[\-−+]\s*[a-zA-Z0-9]+)$/, '$2/$1')
+                .replace(/([A-Za-z0-9\)])(sama\s+dengan|adalah|ialah|untuk|maka|dengan|dan|atau|dari|pada|yang|versus)\b/gi, '$1 $2')
+                .replace(/([A-Za-z0-9\)\]])\s*=\s*([A-Za-z0-9\-\(\[])/g, '$1 = $2')
+                .replace(/([A-Za-z0-9\)\]])\s*≠\s*([A-Za-z0-9\-\(\[])/g, '$1 ≠ $2')
+                .replace(/=\s*([a-z])\s*(\d+)\b/g, '= $1/$2')
+                .replace(/([A-Za-z0-9])\(/g, (m, p1) => /^(?:P|E|f|g|N|var|cov|Kovariansi|B|Z|t|F|∑)$/i.test(p1) ? m : `${p1} (`)
+                .replace(/∑\s*(\d+)\s*\/\s*(\d+)\s*([a-z])\s*=/gi, '∑_{$3=$2}^{$1} ')
+                .replace(/\(\s*([xX])\s*([ij])\s*[-−]\s*\)\s*(\d+)\s*\/\s*(\d+)/gi, '($1_$2 - $4)^$3')
+                .replace(/∑\s*(\d+|n|∞)\s*([a-z])\s*=\s*(\d+)/gi, '∑_{$2=$3}^{$1} ')
+                .replace(/∑\s*([a-z])\s*=\s*(\d+)\s*(\d+|n|∞)/gi, '∑_{$1=$2}^{$3} ')
+                .replace(/∑_\{([^}]+)\}\^\{([^}]+)\}\s*\(\s*(\d+|n)\s+([a-z])\s*\)/gi, '∑_{$1}^{$2} \\binom{$3}{$4}')
+                .replace(/∑_\{([^}]+)\}\^\{([^}]+)\}\s*\(\s*(\d+)([a-z])\s*\)/gi, '∑_{$1}^{$2} \\binom{$3}{$4}');
+
+            let html = escapeHTML(normalized);
+
+            // 4. Notasi Sigma dengan batas atas & batas bawah: ∑_{i=1}^{6} serta Kombinasi Binomial \binom{4}{i}
+            html = html.replace(/∑_\{([^}]+)\}\^\{([^}]+)\}/g, (_, lower, upper) => {
+                return `<span class="math-sigma"><span class="math-sigma-sym">&sum;</span><span class="math-sigma-limits"><span>${upper}</span><span>${lower}</span></span></span>`;
+            });
+            html = html.replace(/\\binom\{([^}]+)\}\{([^}]+)\}/g, (_, top, bottom) => {
+                return `<span class="math-binom"><span class="math-binom-paren">(</span><span class="math-binom-stack"><span>${top}</span><span>${bottom}</span></span><span class="math-binom-paren">)</span></span>`;
+            });
+            html = html.replace(/\\chi_stat/g, '<span class="math-frac"><span class="math-frac-num">(<span class="math-var">n</span> &minus; 1)<span class="math-var">s</span><sup class="math-sup">2</sup></span><span class="math-frac-den"><span class="math-var">&chi;</span><sup class="math-sup">2</sup><sub class="math-sub">1&minus;&alpha;/2</sub></span></span>');
+            html = html.replace(/∑/g, '<span class="math-sigma-sym" style="font-size:1.2em">&sum;</span>');
+
+            // 5. Simbol irisan, gabungan, komplemen, ketaksamaan, akar, rata-rata
+            html = html
+                .replace(/∩/g, '&cap;')
+                .replace(/∪/g, '&cup;')
+                .replace(/≤/g, '&le;')
+                .replace(/≥/g, '&ge;')
+                .replace(/≠/g, '&ne;')
+                .replace(/σ/g, '&sigma;')
+                .replace(/μ/g, '&mu;')
+                .replace(/χ/g, '&chi;')
+                .replace(/α/g, '&alpha;');
+
+            // 6. Rata-rata sampel X̄ / x̄ (karakter combining overline \u0304)
+            html = html.replace(/([Xx])\u0304/g, '<span class="math-overline">$1</span>');
+            html = html.replace(/\(([xy])\s*-\s*\1\)/g, '($1 - <span class="math-overline">$1</span>)');
+
+            // Pulihkan tanda nilai mutlak |X_i - 5| jika terhapus atau dirapikan spasinya
+            html = html.replace(/\|\s*([^|]+?)\s*\|/g, '<span style="font-style:normal;font-weight:500;">|</span>$1<span style="font-style:normal;font-weight:500;">|</span>');
+
+            // 7. Kombinasi indeks bawah + pangkat kuadrat sekaligus: σ12 -> σ₁², σ22 -> σ₂², s12 -> s₁², s22 -> s₂², Sp2 / sp2 -> sₚ²
+            html = html.replace(/(&sigma;|σ)\s*([12])\s*\^?2(?![0-9])/g, '<span class="math-var">&sigma;<sub class="math-sub">$2</sub><sup class="math-sup">2</sup></span>');
+            html = html.replace(/\b([Ss])\s*([12p])\s*\^?2(?![0-9])/g, '<span class="math-var">$1<sub class="math-sub">$2</sub><sup class="math-sup">2</sup></span>');
+
+            // 8. Pangkat kuadrat pada simbol variansi/standar deviasi tunggal SEBELUM aturan subscript (σ2 -> σ², s2 -> s², kg2 -> kg², )2 -> )²)
+            html = html.replace(/(&sigma;|&mu;|&chi;)\s*\^?2(?![0-9])/g, '<span class="math-var">$1<sup class="math-sup">2</sup></span>');
+            html = html.replace(/\b([sS])\s*\^?2(?![0-9])/g, '<span class="math-var">$1<sup class="math-sup">2</sup></span>');
+            html = html.replace(/(\)|kg)\^?2(?![0-9])/g, '$1<sup class="math-sup">2</sup>');
+            html = html.replace(/\bC\^?c\b/g, '<span class="math-var">C<sup class="math-sup">c</sup></span>');
+
+            // 9. Variabel berindeks tunggal (X_i, Y_i, x_1..x_9, n_1, n_2, y_1, y_2, H_0, H_1, S_p, S_1, S_2, p_1, p_2, μ_1, μ_2)
+            html = html.replace(/\b([XYxy])_?([ij])\b/g, '<span class="math-var">$1<sub class="math-sub">$2</sub></span>');
+            html = html.replace(/\b([xnpHyS])_?([0-9p])\b/g, '<span class="math-var">$1<sub class="math-sub">$2</sub></span>');
+            html = html.replace(/(&sigma;|&mu;)_?([012p])\b/g, '<span class="math-var">$1<sub class="math-sub">$2</sub></span>');
+            html = html.replace(/(&mu;|μ)\s*<span class="math-overline">([xX])<\/span>/g, '<span class="math-var">$1<sub class="math-sub"><span class="math-overline">$2</span></sub></span>');
+
+            // 10. Pecahan vertikal hanya untuk pembilang dan penyebut numerik
+            html = html.replace(/(<[^>]+>)|(?:^|(?<=\s|>))([a-zA-Z0-9\(\)\-\−\+\^\s]+?)\s*\/\s*([a-zA-Z0-9&;]+)(?=$|[\s,;.<])/g, (match, htmlTag, rawNum, den, offset, fullStr) => {
+                if (htmlTag) return htmlTag;
+                const num = (rawNum || '').trim();
+                if (!num || num.length > 24) return match;
+                const before = fullStr.slice(Math.max(0, offset - 3), offset);
+                if (/P\(\s*$/.test(before)) return `${num}/${den}`;
+                const mathVariablesOnly = value =>
+                    /^[A-Za-z0-9()\s+\-−^]+$/.test(value) &&
+                    [...value.matchAll(/[A-Za-z]+/g)].every(([word]) => word.length === 1);
+                const isNumericFraction = /^\d+$/.test(num) && /^\d+$/.test(den);
+                const isAlgebraicFraction = /[A-Za-z]/.test(num + den) &&
+                    mathVariablesOnly(num) && mathVariablesOnly(den);
+                if (!isNumericFraction && !isAlgebraicFraction) {
+                    return `${num}/${den}`;
+                }
+                const styledNum = isAlgebraicFraction
+                    ? num.replace(/\b([A-Za-z])\b/g, '<span class="math-var">$1</span>')
+                    : num;
+                const styledDen = isAlgebraicFraction
+                    ? den.replace(/\b([A-Za-z])\b/g, '<span class="math-var">$1</span>')
+                    : den;
+                return `<span class="math-frac"><span class="math-frac-num">${styledNum}</span><span class="math-frac-den">${styledDen}</span></span>`;
+            });
+
+            // 11. Format notasi variabel probabilitas P(X = 1), P(X = x) dengan huruf miring serif seperti dokumen soal
+            html = html.replace(/\bP\((X)\s*=\s*([0-9x])\)/g, '<span class="math-var">P</span>(<span class="math-var">$1</span> = <span class="math-var">$2</span>)');
+
+            return html;
+        }
+
+        // =========================================================================
+        // 7. MEMULAI UJIAN & ANTARMUKA SUO UT KLASIK
+        // =========================================================================
+        function startExam() {
+            if (allUploadedQuestions.length === 0) {
+                showAlert('Belum Ada Soal', 'Silakan unggah file PDF soal atau klik "+ Muat Soal Demo UT" terlebih dahulu sebelum memulai ujian.');
+                return;
+            }
+
+            // Salin seluruh soal yang berhasil diekstrak tanpa pembatasan
+            examQuestions = allUploadedQuestions.map(q => ({ ...q }));
+            userAnswers = {};
+            doubtFlags = {};
+            currentQuestionIdx = 0;
+
+            // Ambil identitas peserta & mata kuliah
+            const nim = document.getElementById('inputNim').value.trim() || '012345678';
+            const nama = document.getElementById('inputNama').value.trim() || 'Mahasiswa UT';
+            const kodeMk = document.getElementById('inputKodeMk').value.trim().toUpperCase() || 'SKOM4437';
+            const namaMk = document.getElementById('inputNamaMk').value.trim() || 'Isu dan Komunikasi Krisis';
+            const sesi = document.getElementById('inputSesi').value.trim() || '1';
+            const durasiMenit = Math.max(1, parseInt(document.getElementById('inputDurasi').value, 10) || 90);
+
+            document.getElementById('examDisplayNim').textContent = nim;
+            document.getElementById('examDisplayNama').textContent = nama;
+            document.getElementById('examDisplayKodeMk').textContent = kodeMk;
+            document.getElementById('examDisplayNamaMk').textContent = namaMk;
+            document.getElementById('examDisplaySesi').textContent = `Sesi: ${sesi}`;
+
+            // Format tanggal hari ini
+            const now = new Date();
+            const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+            document.getElementById('examDisplayDate').textContent = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+
+            // Set total nomor soal
+            document.getElementById('totalQuestionsTopText').textContent = examQuestions.length;
+            document.getElementById('totalNoBig').textContent = examQuestions.length;
+            updateAnsweredCounter();
+
+            // Pindah layar ke tampilan SUO UT
+            document.getElementById('setupScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.add('hidden');
+            document.getElementById('examScreen').classList.remove('hidden');
+            document.getElementById('examScreen').classList.add('flex');
+
+            // Render sidebar nomor & soal pertama
+            renderSidebarNumbers();
+            renderCurrentQuestion();
+
+            // Mulai timer hitung mundur
+            startExamTimer(durasiMenit * 60);
+        }
+
+        function startExamTimer(totalSeconds) {
+            if (timerInterval) clearInterval(timerInterval);
+            remainingSeconds = totalSeconds;
+            updateTimerDisplay();
+
+            timerInterval = setInterval(() => {
+                remainingSeconds--;
+                if (remainingSeconds <= 0) {
+                    remainingSeconds = 0;
+                    updateTimerDisplay();
+                    clearInterval(timerInterval);
+                    showAlert('Waktu Ujian Habis', 'Sisa waktu ujian telah habis. Sistem akan otomatis memproses nilai akhir Anda.');
+                    finishExam();
+                    return;
+                }
+                updateTimerDisplay();
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const hrs = Math.floor(remainingSeconds / 3600);
+            const mins = Math.floor((remainingSeconds % 3600) / 60);
+            const secs = remainingSeconds % 60;
+            const formatted = `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            const el = document.getElementById('examTimerDisplay');
+            el.textContent = formatted;
+
+            if (remainingSeconds <= 300) {
+                el.classList.add('text-yellow-300', 'animate-pulse');
+            } else {
+                el.classList.remove('text-yellow-300', 'animate-pulse');
+            }
+        }
+
+        function updateAnsweredCounter() {
+            const count = Object.keys(userAnswers).length;
+            document.getElementById('answeredCountText').textContent = count;
+        }
+
+        function renderSidebarNumbers() {
+            const sidebar = document.getElementById('questionSidebarList');
+            let html = '';
+
+            examQuestions.forEach((_, idx) => {
+                const isCurrent = idx === currentQuestionIdx;
+                const ans = userAnswers[idx] || '-';
+                const isDoubt = Boolean(doubtFlags[idx]);
+
+                let rowClass = 'bg-white text-gray-800 hover:bg-blue-50';
+                let numColor = 'text-[#1868b7]';
+                let ansColor = ans !== '-' ? 'text-[#1868b7] font-bold' : 'text-gray-400';
+
+                if (isCurrent) {
+                    rowClass = 'bg-[#3b99fc] text-white font-bold';
+                    numColor = 'text-white';
+                    ansColor = 'text-white font-bold';
+                } else if (isDoubt) {
+                    rowClass = 'bg-amber-200 text-amber-950 font-bold hover:bg-amber-300';
+                    numColor = 'text-amber-900';
+                    ansColor = 'text-amber-950 font-bold';
+                }
+
+                html += `
+                    <button id="sidebarItem_${idx}" onclick="goToQuestion(${idx})" class="w-full px-2.5 py-2 flex items-center justify-between text-xs transition cursor-pointer ${rowClass}">
+                        <span class="${numColor}">${idx + 1}</span>
+                        <span class="${ansColor}">${ans}</span>
+                    </button>
+                `;
+            });
+
+            sidebar.innerHTML = html;
+
+            // Pastikan item aktif tetap terlihat di viewport sidebar
+            const activeItem = document.getElementById(`sidebarItem_${currentQuestionIdx}`);
+            if (activeItem) {
+                activeItem.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            }
+        }
+
+        function goToQuestion(idx) {
+            if (idx < 0 || idx >= examQuestions.length) return;
+            currentQuestionIdx = idx;
+            renderSidebarNumbers();
+            renderCurrentQuestion();
+        }
+
+        function prevQuestion() {
+            if (currentQuestionIdx > 0) {
+                goToQuestion(currentQuestionIdx - 1);
+            }
+        }
+
+        function nextQuestion() {
+            if (currentQuestionIdx < examQuestions.length - 1) {
+                goToQuestion(currentQuestionIdx + 1);
+            }
+        }
+
+        function selectAnswer(letter) {
+            userAnswers[currentQuestionIdx] = letter;
+            updateAnsweredCounter();
+            renderSidebarNumbers();
+            renderCurrentQuestion();
+        }
+
+        function toggleDoubtCurrent() {
+            doubtFlags[currentQuestionIdx] = !doubtFlags[currentQuestionIdx];
+            renderSidebarNumbers();
+            renderCurrentQuestion();
+        }
+
+        function changeZoom(delta) {
+            currentZoom = Math.min(180, Math.max(70, currentZoom + delta));
+            document.getElementById('zoomPercentageText').textContent = `${currentZoom}%`;
+            const basePx = 16;
+            const computedPx = Math.round((basePx * currentZoom) / 100);
+            document.getElementById('questionContentBox').style.fontSize = `${computedPx}px`;
+        }
+
+        function renderCurrentQuestion() {
+            const qObj = examQuestions[currentQuestionIdx];
+            const selectedAns = userAnswers[currentQuestionIdx] || null;
+            const isDoubt = Boolean(doubtFlags[currentQuestionIdx]);
+
+            document.getElementById('currentNoBig').textContent = currentQuestionIdx + 1;
+
+            // Sinkronisasi kotak tombol [A] [B] [C] [D] di Sub-Header
+            ['A', 'B', 'C', 'D'].forEach(letter => {
+                const btn = document.getElementById('topBtn' + letter);
+                if (selectedAns === letter) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+
+            // Status tombol Ragu-ragu
+            const doubtIcon = document.getElementById('doubtCheckboxIcon');
+            if (isDoubt) {
+                doubtIcon.classList.remove('bg-white');
+                doubtIcon.classList.add('bg-amber-600');
+            } else {
+                doubtIcon.classList.add('bg-white');
+                doubtIcon.classList.remove('bg-amber-600');
+            }
+
+            // Status tombol navigasi bawah & visibilitas tombol SELESAI UJIAN
+            const isLastQuestion = currentQuestionIdx === examQuestions.length - 1;
+            const btnPrevBottom = document.getElementById('btnPrevBottom');
+            const btnNextBottom = document.getElementById('btnNextBottom');
+            const btnFinishTop = document.getElementById('btnFinishTop');
+            const btnFinishBottom = document.getElementById('btnFinishBottom');
+
+            btnPrevBottom.disabled = currentQuestionIdx === 0;
+
+            if (isLastQuestion) {
+                // Tombol SELESAI UJIAN hanya dimunculkan saat berada tepat di nomor soal terakhir
+                btnNextBottom.classList.add('hidden');
+                btnFinishTop.style.display = 'inline-block';
+                btnFinishBottom.style.display = 'inline-block';
+            } else {
+                btnNextBottom.classList.remove('hidden');
+                btnFinishTop.style.display = 'none';
+                btnFinishBottom.style.display = 'none';
+            }
+
+            // Tampilkan teks pertanyaan bagian atas (tanpa indikator kunci jawaban!)
+            document.getElementById('questionTextTopDisplay').innerHTML = formatMathHTML(qObj.questionTop || qObj.question);
+
+            // Tampilkan tabel HTML asli hasil rekonstruksi dari PDF jika ada pada soal ini
+            const tableContainer = document.getElementById('questionTableContainer');
+            if (qObj.tableHtml) {
+                tableContainer.innerHTML = qObj.tableHtml;
+                tableContainer.classList.remove('hidden');
+            } else {
+                tableContainer.innerHTML = '';
+                tableContainer.classList.add('hidden');
+            }
+
+            // Tampilkan gambar / diagram pohon keputusan jika ada pada soal ini (kecuali jika sudah dipecah jadi 4 kartu opsi)
+            const imgContainer = document.getElementById('questionImageContainer');
+            const imgDisplay = document.getElementById('questionImageDisplay');
+            if (qObj.imageDataUrl && !(qObj.optionImages && qObj.optionImages.A)) {
+                imgDisplay.src = qObj.imageDataUrl;
+                imgContainer.classList.remove('hidden');
+            } else {
+                imgDisplay.src = '';
+                imgContainer.classList.add('hidden');
+            }
+
+            // Tampilkan kalimat tanya lanjutan di bawah gambar/tabel jika ada
+            const textBottomEl = document.getElementById('questionTextBottomDisplay');
+            if (qObj.questionBottom) {
+                textBottomEl.innerHTML = formatMathHTML(qObj.questionBottom);
+                textBottomEl.classList.remove('hidden');
+            } else {
+                textBottomEl.innerHTML = '';
+                textBottomEl.classList.add('hidden');
+            }
+
+            // Tampilkan opsi jawaban A, B, C, D (mendukung klik langsung pada 4 kartu gambar grafik maupun teks/tabel)
+            const optionsContainer = document.getElementById('questionOptionsDisplay');
+            let optsHtml = '';
+
+            if (qObj.optionImages && qObj.optionImages.A) {
+                optionsContainer.className = 'grid grid-cols-1 sm:grid-cols-2 gap-4 mt-2';
+                ['A', 'B', 'C', 'D'].forEach(letter => {
+                    const isSelected = selectedAns === letter;
+                    const cardBorder = isSelected
+                        ? 'border-2 border-[#0d6efd] bg-blue-50/70 ring-2 ring-blue-300 shadow-md'
+                        : 'border border-gray-300 bg-white hover:border-[#2880c8] hover:bg-blue-50/30 shadow-2xs';
+                    const badgeBg = isSelected
+                        ? 'bg-[#0d6efd] text-white'
+                        : 'bg-slate-100 text-[#003366] border border-gray-300';
+
+                    optsHtml += `
+                        <div onclick="selectAnswer('${letter}')" class="cursor-pointer rounded-xl p-3 transition flex flex-col gap-2 ${cardBorder}">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-sm px-2.5 py-0.5 rounded-md ${badgeBg}">${letter}.</span>
+                                ${isSelected ? '<span class="text-xs font-bold text-[#0d6efd]">✓ Dipilih</span>' : '<span class="text-[11px] text-gray-400">Klik gambar untuk memilih</span>'}
+                            </div>
+                            <div class="bg-white rounded-lg p-1.5 border border-gray-100 flex items-center justify-center">
+                                <img src="${qObj.optionImages[letter]}" alt="Pilihan ${letter}" class="w-full h-auto max-h-56 object-contain">
+                            </div>
+                        </div>
+                    `;
+                });
+            } else {
+                optionsContainer.className = 'space-y-2 pl-1 sm:pl-5';
+                ['A', 'B', 'C', 'D'].forEach(letter => {
+                    const isSelected = selectedAns === letter;
+                    const rowClass = isSelected ? 'selected-option' : '';
+                    const optTableHtml = (qObj.optionTablesHtml && qObj.optionTablesHtml[letter]) ? `<div class="mt-1.5 overflow-x-auto">${qObj.optionTablesHtml[letter]}</div>` : '';
+                    const optText = qObj.options[letter] && qObj.options[letter] !== '-' ? formatMathHTML(qObj.options[letter]) : (optTableHtml ? '' : '-');
+                    optsHtml += `
+                        <div onclick="selectAnswer('${letter}')" class="question-option-row flex items-start gap-2.5 ${rowClass}">
+                            <span class="font-bold min-w-[24px]">${letter}.</span>
+                            <div class="flex-1">
+                                ${optText ? `<span>${optText}</span>` : ''}
+                                ${optTableHtml}
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            optionsContainer.innerHTML = optsHtml;
+        }
+
+        // =========================================================================
+        // 8. PENYELESAIAN UJIAN & PERHITUNGAN NILAI AKHIR
+        // =========================================================================
+        function confirmFinishExam() {
+            const total = examQuestions.length;
+            const answered = Object.keys(userAnswers).length;
+            const unanswered = total - answered;
+
+            let msg = `Anda telah menjawab ${answered} dari ${total} soal.`;
+            if (unanswered > 0) {
+                msg += `\nMasih terdapat ${unanswered} soal yang belum dijawab.`;
+            }
+            msg += `\n\nApakah Anda yakin ingin mengakhiri ujian dan melihat nilai akhir sekarang?`;
+
+            showConfirm('Konfirmasi Selesai Ujian', msg, () => {
+                finishExam();
+            });
+        }
+
+        function finishExam() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            toggleCalculator(false);
+
+            const total = examQuestions.length;
+            let answeredCount = 0;
+            let correctCount = 0;
+            let wrongCount = 0;
+            let emptyCount = 0;
+
+            let reviewHtml = '';
+
+            examQuestions.forEach((qObj, idx) => {
+                const userAns = userAnswers[idx] || null;
+                const keyAns = qObj.answer;
+                const isCorrect = userAns === keyAns;
+
+                if (!userAns) {
+                    emptyCount++;
+                } else {
+                    answeredCount++;
+                    if (isCorrect) {
+                        correctCount++;
+                    } else {
+                        wrongCount++;
+                    }
+                }
+
+                let statusBadge = '';
+                let cardBg = 'bg-white';
+                if (!userAns) {
+                    statusBadge = `<span class="bg-gray-200 text-gray-800 text-xs font-bold px-2.5 py-1 rounded">Tidak Dijawab</span>`;
+                    cardBg = 'bg-gray-50/70';
+                } else if (isCorrect) {
+                    statusBadge = `<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold px-2.5 py-1 rounded">✓ Benar</span>`;
+                    cardBg = 'bg-emerald-50/25';
+                } else {
+                    statusBadge = `<span class="bg-red-100 text-red-800 border border-red-300 text-xs font-bold px-2.5 py-1 rounded">✕ Salah</span>`;
+                    cardBg = 'bg-red-50/25';
+                }
+
+                let optionsReviewHtml = '';
+                ['A', 'B', 'C', 'D'].forEach(letKey => {
+                    const isKey = letKey === keyAns;
+                    const isUser = letKey === userAns;
+                    let optStyle = 'text-gray-700 px-2.5 py-1.5 rounded border border-transparent';
+                    let tag = '';
+
+                    if (isKey && isUser) {
+                        optStyle = 'bg-emerald-100 border-emerald-400 text-emerald-950 font-bold px-2.5 py-1.5 rounded border';
+                        tag = ' <span class="text-[11px] bg-emerald-600 text-white px-1.5 py-0.5 rounded ml-1">Jawaban Anda & Kunci</span>';
+                    } else if (isKey) {
+                        optStyle = 'bg-yellow-100 border-yellow-400 text-amber-950 font-bold px-2.5 py-1.5 rounded border';
+                        tag = ' <span class="text-[11px] bg-amber-500 text-white px-1.5 py-0.5 rounded ml-1">Kunci Jawaban</span>';
+                    } else if (isUser) {
+                        optStyle = 'bg-red-100 border-red-300 text-red-900 font-bold px-2.5 py-1.5 rounded border';
+                        tag = ' <span class="text-[11px] bg-red-600 text-white px-1.5 py-0.5 rounded ml-1">Jawaban Anda</span>';
+                    }
+
+                    optionsReviewHtml += `
+                        <div class="${optStyle} text-xs sm:text-sm">
+                            <strong>${letKey}.</strong> ${formatMathHTML(qObj.options[letKey])}${tag}
+                            ${(qObj.optionImages && qObj.optionImages[letKey]) ? `<img src="${qObj.optionImages[letKey]}" alt="Opsi ${letKey}" class="mt-1.5 max-h-40 w-auto rounded border border-gray-300 bg-white">` : ''}
+                        </div>
+                    `;
+                });
+
+                reviewHtml += `
+                    <div class="p-5 ${cardBg} space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-sm text-[#003366]">Soal Nomor ${idx + 1}</span>
+                            ${statusBadge}
+                        </div>
+                        <div class="text-sm text-gray-900 whitespace-pre-line leading-relaxed">${formatMathHTML(qObj.questionTop || qObj.question)}</div>
+                        ${qObj.tableHtml ? `<div class="my-2 overflow-x-auto">${qObj.tableHtml}</div>` : ''}
+                        ${qObj.imageDataUrl ? `<img src="${qObj.imageDataUrl}" alt="Ilustrasi Soal ${idx + 1}" class="max-w-full max-h-64 h-auto rounded border border-gray-300 bg-white">` : ''}
+                        ${qObj.questionBottom ? `<div class="text-sm text-gray-900 whitespace-pre-line leading-relaxed">${formatMathHTML(qObj.questionBottom)}</div>` : ''}
+                        <div class="grid grid-cols-1 gap-1.5 pt-1">
+                            ${optionsReviewHtml}
+                        </div>
+                    </div>
+                `;
+            });
+
+            // Hitung nilai akhir skala 0 - 100
+            const rawScore = total > 0 ? (correctCount / total) * 100 : 0;
+            const finalScore = Number.isInteger(rawScore) ? rawScore : rawScore.toFixed(2);
+
+            // Isi data identitas & statistik ke halaman hasil
+            document.getElementById('resNama').textContent = document.getElementById('examDisplayNama').textContent;
+            document.getElementById('resNim').textContent = document.getElementById('examDisplayNim').textContent;
+            document.getElementById('resMk').textContent = `${document.getElementById('examDisplayKodeMk').textContent} - ${document.getElementById('examDisplayNamaMk').textContent}`;
+            document.getElementById('resSesi').textContent = document.getElementById('examDisplaySesi').textContent;
+
+            document.getElementById('resFinalScore').textContent = finalScore;
+            document.getElementById('resTotalSoal').textContent = total;
+            document.getElementById('resDijawab').textContent = answeredCount;
+            document.getElementById('resKosong').textContent = emptyCount;
+            document.getElementById('resBenar').textContent = correctCount;
+            document.getElementById('resSalah').textContent = wrongCount;
+
+            // Badge predikat kelulusan UT
+            const statusBadgeEl = document.getElementById('resStatusBadge');
+            const numScore = parseFloat(finalScore);
+            if (numScore >= 80) {
+                statusBadgeEl.textContent = 'PREDIKAT: SANGAT MEMUASKAN (A)';
+                statusBadgeEl.className = 'inline-block px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-emerald-500 text-white shadow';
+            } else if (numScore >= 70) {
+                statusBadgeEl.textContent = 'PREDIKAT: MEMUASKAN (B)';
+                statusBadgeEl.className = 'inline-block px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-blue-500 text-white shadow';
+            } else if (numScore >= 56) {
+                statusBadgeEl.textContent = 'PREDIKAT: CUKUP (C)';
+                statusBadgeEl.className = 'inline-block px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-amber-500 text-white shadow';
+            } else {
+                statusBadgeEl.textContent = 'PREDIKAT: PERLU BELAJAR LAGI (D/E)';
+                statusBadgeEl.className = 'inline-block px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-red-600 text-white shadow';
+            }
+
+            document.getElementById('reviewListContainer').innerHTML = reviewHtml;
+
+            // Tampilkan layar hasil akhir
+            document.getElementById('examScreen').classList.add('hidden');
+            document.getElementById('examScreen').classList.remove('flex');
+            document.getElementById('resultScreen').classList.remove('hidden');
+            document.getElementById('resultScreen').classList.add('flex');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function restartSameExam() {
+            startExam();
+        }
+
+        function backToSetup() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            document.getElementById('examScreen').classList.add('hidden');
+            document.getElementById('examScreen').classList.remove('flex');
+            document.getElementById('resultScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.remove('flex');
+            document.getElementById('setupScreen').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
